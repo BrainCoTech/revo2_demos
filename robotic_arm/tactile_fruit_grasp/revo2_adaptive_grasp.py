@@ -3,7 +3,6 @@ import asyncio
 import collections
 import os
 import sys
-import time
 import csv
 import logging
 import numpy as np
@@ -13,7 +12,6 @@ from revo2_utils import libstark, open_modbus_revo2, logger
 from data_reader import DataReader
 from algorithm import AlgorithmModule
 from controller import TactileGraspController
-import time
 from robotic_arm_package.robotic_arm import *
 from motion import ArmHand
 import threading
@@ -39,7 +37,7 @@ class Robot:
             # 触觉传感器初始化和校准
             await client.touch_sensor_reset(slave_id, 0x1f)  # 重置所有触觉传感器(0x1f = 二进制11111，表示5个传感器)
             await client.touch_sensor_calibrate(slave_id, 0x1f)  # 校准所有触觉传感器
-            time.sleep(1)  # 等待校准完成
+            await asyncio.sleep(1)  # 等待校准完成
 
             # 模块初始化
             # 数据读取模块：从传感器读取数据并维护历史缓冲区
@@ -53,68 +51,16 @@ class Robot:
 
             controller.set_control_mode("AUTO")
             for worker in (data_reader, algorithm, controller):
-                tasks.append(asyncio.create_task(worker.start()))
+                tasks.append(asyncio.create_task(worker.start(), name=type(worker).__name__))
 
-            for cycle_count in range(1, 11):
-                print(f"=== 第 {cycle_count} 次抓握循环 ===")
-                
-                # 初始抓取阶段：给所有手指施加电流
-                print('开始抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing initialization current preset
-                await asyncio.sleep(2)  # 等待抓取稳定
-
-                #抓葡萄
-                self.right_arm_hand.grapes2()
-                # 启动自适应抓取控制：指定手指数量和过渡时间
-                print('启动自适应抓取')
-                await controller.grasp_grapes(num_of_fingers=num_of_fingers, t=2.0)
-                # 保持抓取状态5秒
-                print('保持抓取状态...')
-                await asyncio.sleep(3)
-                #展示
-                self.right_arm_hand.grapes1()
-                self.right_arm_hand.grapes3()
-                await asyncio.sleep(3)
-                self.right_arm_hand.grapes2()
-                # 释放抓取
-                print('释放抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
-                self.right_arm_hand.grapes1()
-                #或者使用释放命令，如果控制器支持的话
-                # await controller.set_release_command()
-
-                #抓橘子
-                self.right_arm_hand.grapes4()
-                await controller.grasp_orange(num_of_fingers=num_of_fingers, t=2.0)
-                self.right_arm_hand.grapes1()
-                time.sleep(1)
-                self.right_arm_hand.grapes3()
-                await asyncio.sleep(3)
-                self.right_arm_hand.grapes4()
-                print('释放抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
-                self.right_arm_hand.grapes1()
-                # 等待一段时间后开始下一次抓取
-                print('等待下一次抓取...')
-                await asyncio.sleep(3)  # 等待3秒后开始下一次抓取
-                
-                #抓苹果
-                self.right_arm_hand.grapes55()
-                self.right_arm_hand.grapes5()
-                await controller.grasp_apple(num_of_fingers=num_of_fingers, t=2.0)
-                # self.right_arm_hand.grapes_finger()
-                self.right_arm_hand.grapes1()
-                time.sleep(1)
-                self.right_arm_hand.grapes3()
-                await asyncio.sleep(3)
-                self.right_arm_hand.grapes55()  
-                self.right_arm_hand.grapes5()
-                print('释放抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
-                self.right_arm_hand.grapes1()
-                # 等待一段时间后开始下一次抓取
-                print('等待下一次抓取...')
-                await asyncio.sleep(3)  # 等待3秒后开始下一次抓取
+            demo = asyncio.create_task(self.run_cycles(client, slave_id, controller))
+            tasks.append(demo)
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for worker_task in tasks[:-1]:
+                if worker_task in done:
+                    worker_task.result()
+                    raise RuntimeError(f"{worker_task.get_name()} exited before the demo finished")
+            await demo
 
         except KeyboardInterrupt:
             print("用户中断循环")
@@ -128,6 +74,68 @@ class Robot:
             await libstark.modbus_close(client)
             logger.info("Modbus client closed")  # 记录日志
             print("系统已关闭")
+
+    async def run_cycles(self, client, slave_id, controller):
+        for cycle_count in range(1, 11):
+            print(f"=== 第 {cycle_count} 次抓握循环 ===")
+
+            # 初始抓取阶段：给所有手指施加电流
+            print('开始抓取')
+            await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing initialization current preset
+            await asyncio.sleep(2)  # 等待抓取稳定
+
+            #抓葡萄
+            self.right_arm_hand.grapes2()
+            # 启动自适应抓取控制：指定手指数量和过渡时间
+            print('启动自适应抓取')
+            await controller.grasp_grapes(num_of_fingers=num_of_fingers, t=2.0)
+            # 保持抓取状态5秒
+            print('保持抓取状态...')
+            await asyncio.sleep(3)
+            #展示
+            self.right_arm_hand.grapes1()
+            self.right_arm_hand.grapes3()
+            await asyncio.sleep(3)
+            self.right_arm_hand.grapes2()
+            # 释放抓取
+            print('释放抓取')
+            await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
+            self.right_arm_hand.grapes1()
+            #或者使用释放命令，如果控制器支持的话
+            # await controller.set_release_command()
+
+            #抓橘子
+            self.right_arm_hand.grapes4()
+            await controller.grasp_orange(num_of_fingers=num_of_fingers, t=2.0)
+            self.right_arm_hand.grapes1()
+            await asyncio.sleep(1)
+            self.right_arm_hand.grapes3()
+            await asyncio.sleep(3)
+            self.right_arm_hand.grapes4()
+            print('释放抓取')
+            await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
+            self.right_arm_hand.grapes1()
+            # 等待一段时间后开始下一次抓取
+            print('等待下一次抓取...')
+            await asyncio.sleep(3)  # 等待3秒后开始下一次抓取
+
+            #抓苹果
+            self.right_arm_hand.grapes55()
+            self.right_arm_hand.grapes5()
+            await controller.grasp_apple(num_of_fingers=num_of_fingers, t=2.0)
+            # self.right_arm_hand.grapes_finger()
+            self.right_arm_hand.grapes1()
+            await asyncio.sleep(1)
+            self.right_arm_hand.grapes3()
+            await asyncio.sleep(3)
+            self.right_arm_hand.grapes55()
+            self.right_arm_hand.grapes5()
+            print('释放抓取')
+            await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
+            self.right_arm_hand.grapes1()
+            # 等待一段时间后开始下一次抓取
+            print('等待下一次抓取...')
+            await asyncio.sleep(3)  # 等待3秒后开始下一次抓取
 
 
 if __name__ == "__main__":

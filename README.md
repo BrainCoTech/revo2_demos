@@ -10,6 +10,11 @@
 
 各示例共用 [机械臂驱动](robotic_arm/robotic_arm_package/)，其中包含 Linux 和 Windows 的 RM_Base 原生库。请下载完整仓库，保留各示例与驱动的相对目录结构。
 
+## 其他脚本
+
+- 基础版目录还提供抓纸（`paper.py`）、手势（`gesture.py`）、预设点位倒水（`water.py`）、写字（`write.py`）、指示动作（`led.py`）和腕部旋转（`wrist_rotate.py`）。[操作手册](robotic_arm/barcode_scanner/operator-guide/)
+- 触觉目录的 `main.py` 会调用右手停止指令，`grapes.py` 只执行一个右臂预设点位。完整水果演示运行 `revo2_adaptive_grasp.py`，共 10 轮。后台任务提前退出时，程序取消后续演示并关闭 Modbus 连接。
+
 ## 安装依赖
 
 进入上表对应的示例目录，在所用 Python 环境中执行：
@@ -18,7 +23,7 @@
 python -m pip install -r requirements.txt
 ```
 
-触觉自适应抓取还需要按 [Revo 2 Python SDK 安装说明](https://www.brainco-hz.com/docs/revolimb-hand/revo2/python_sdk.html) 安装与平台匹配的 `bc_stark_sdk` wheel。两个触觉模型随仓库提供。连接设备前检查 `revo2_adaptive_grasp.py` 中的设备配置：当前入口会校准触觉传感器，硬度和滑移计算的目标电流仅供观察。
+触觉自适应抓取还需要按 [Revo 2 Python SDK 安装说明](https://www.brainco-hz.com/docs/revolimb-hand/revo2/python_sdk.html) 安装与平台匹配的 `bc_stark_sdk` wheel。触觉入口加载 `hardness_detect_model_front.pth` 和 `slip_detection_model.pkl`。当前滑移判定使用触觉数据的方差阈值。模型目录里的 `rf_regressor.joblib` 和 `metrics.json` 未被当前入口引用，来源和用途待确认。连接设备前检查 `revo2_adaptive_grasp.py` 中的设备配置：当前入口会校准触觉传感器，硬度和滑移计算的目标电流仅供观察。
 
 ## 视觉模型
 
