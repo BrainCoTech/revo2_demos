@@ -26,7 +26,7 @@
 2. 安装依赖：
 
 ```powershell
-python -m pip install pyyaml requests
+python -m pip install -r requirements.txt
 ```
 
 3. 确认网络（下面按右臂举例，左臂把 IP 换成 `192.168.1.18`）：
@@ -42,7 +42,7 @@ ping 192.168.1.19
 | `scan_barcode.py` | 本手册的入口脚本 |
 | `motion.py` | 提供 `ArmHand` 与 `scan_barcode2/3/4`、`finger_scan_barcode`、`finger_scan_barcode1` 等方法 |
 | `settings.yaml` | 必须包含 `scan_barcode2`、`scan_barcode3`、`scan_barcode4`、`scan_barcodeR2`、`scan_barcodeR3`、`scan_barcodeR4` 六个位姿键 |
-| `robotic_arm_package\` | 官方 SDK 目录，不要改动 |
+| 机械臂驱动 | 仓库中的 `robotic_arm/robotic_arm_package/` 包含 Python 封装和原生库；示例子目录仅提供导入入口 |
 
 六个位姿键在 `settings.yaml` 中的行号：`scan_barcode2` 第 42 行、`scan_barcode3` 第 49 行、`scan_barcode4` 第 56 行、`scan_barcodeR2` 第 64 行、`scan_barcodeR3` 第 71 行、`scan_barcodeR4` 第 78 行。
 
@@ -167,10 +167,10 @@ Confirm the workspace is clear and press Enter to continue:
 | 函数名 | 作用 | 参数 | 新手注意点 |
 | --- | --- | --- | --- |
 | `__init__` | 建对象、加载配置、初始化机械臂 | 无 | 一创建就联网并开始检测 |
-| `load_settings` | 依次尝试 `2ndHandDemo/2ndHandDemo/settings.yaml`、`./settings.yaml`、`../settings.yaml`、`settings.yaml` | 无 | 成功打印 `成功加载配置文件: 路径`，都失败打印 `未找到配置文件，使用默认设置` |
+| `load_settings` | 按脚本位置读取同目录的 `settings.yaml` | 无 | 读取失败时检查文件是否存在、YAML 是否有效 |
 | `test_arm_connection` | `requests.get("http://IP/", timeout=2)`，状态码 200 算在线 | `ip_address` | 只探测 Web 端口，通不代表一定能运动 |
 | `detect_arm_type` | 先左后右探测，返回 `'left'` / `'right'` | 无 | 两条都不通时返回 `None`，不会报错 |
-| `robot_init` | 按检测结果只初始化一侧 `ArmHand` | 无 | 初始化失败只打印 `左臂初始化失败: ...` / `右臂初始化失败: ...`，脚本继续往下跑 |
+| `robot_init` | 按检测结果只初始化一侧 `ArmHand` | 无 | 初始化失败会报告 `左臂初始化失败: ...` / `右臂初始化失败: ...`，随后抛出异常并退出 |
 | `scan_barcode` | 打印 `执行{arm_type}臂扫描动作` 并分发 | 无 | `arm_type` 为 `None` 时走右臂分支 |
 | `scan_barcode_left` | 左臂扫描：起始 2 次等待 + 无限循环 | 无 | 死循环写在这个方法里，方法不会返回 |
 | `scan_barcode_right` | 右臂扫描：逻辑与左臂完全相同，只是点位不同 | 无 | 复制粘贴式实现，改左臂时记得同步改右臂 |
@@ -216,10 +216,10 @@ scan_barcodeR2:
 | 报错信息 | 原因 | 解决办法 |
 | --- | --- | --- |
 | `无法连接到 192.168.1.18: ...` 之后又 `无法连接到 192.168.1.19: ...` | 两条 IP 都不通 | `ping` 两端确认网络；核对 `settings.yaml` 第 3、4 行 IP |
-| `最终确定的机械臂类型: None` | 检测失败返回 `None`，随后会走右臂分支并初始化失败 | 网络恢复后重跑；出现这行不要再继续按回车 |
+| `Neither configured arm responded` | 两侧地址探测均失败，脚本退出 | 核对工位地址和网络后重新运行 |
 | `AttributeError: 'NoneType' object has no attribute 'set_release_pose'` | 初始化失败，`left_arm_hand` / `right_arm_hand` 仍是 `None` | 检查网线、IP、机械臂电源，重启脚本 |
 | `左臂初始化失败: ...` / `右臂初始化失败: ...` | 网络通但 SDK 建连失败（控制器忙、端口占用、未使能） | 关闭其他演示脚本；重启机械臂后重试 |
-| `未找到配置文件，使用默认设置` | 当前目录找不到 `settings.yaml`，后续 `motion.py` 会直接抛错 | `cd robotic_arm/barcode_scanner` 后运行 |
+| 找不到配置文件 | 脚本目录缺少 `settings.yaml` | 恢复与当前脚本配套的配置文件 |
 | `FileNotFoundError: ... settings.yaml` | `settings.yaml` 被删或改名 | 恢复该文件（同目录有 `settings.yaml.bak`） |
 | `KeyError: 'scan_barcodeR2'` | `settings.yaml` 缺键或被改名 | 按 `motion.py` 第 41–43 行的键名补回 |
 | `ModuleNotFoundError: No module named 'yaml'` | 没装 pyyaml | `python -m pip install pyyaml` |

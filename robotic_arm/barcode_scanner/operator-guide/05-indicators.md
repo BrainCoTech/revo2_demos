@@ -30,7 +30,7 @@ python --version
 2. 安装依赖（只需一次）：
 
 ```powershell
-pip install pyyaml requests
+python -m pip install -r requirements.txt
 ```
 
 ### 2.3 文件准备
@@ -128,10 +128,10 @@ python indicator_gestures.py
 | 函数名 | 作用 | 参数 | 新手注意点 |
 | --- | --- | --- | --- |
 | `__init__` | 建对象时加载配置 + 初始化机械臂 | 无 | 一运行就尝试连臂 |
-| `load_settings` | 按 4 个候选路径找 `settings.yaml` | 无 | 找不到也继续跑，后面才报错 |
+| `load_settings` | 按脚本位置读取同目录的 `settings.yaml` | 无 | 读取失败时检查文件是否存在、YAML 是否有效 |
 | `test_arm_connection` | `requests.get("http://{ip}/", timeout=2)`，状态码 200 判定在线 | `ip_address` | 超时 2 秒，网络慢会误判 |
 | `detect_arm_type` | 先左后右探测，返回 `'left'` / `'right'` | 无 | 都不通时返回 `None`，程序会静默按右臂走 |
-| `robot_init` | 按检测结果创建对应的 `ArmHand` | 无 | 初始化失败只打印错误，不中止 |
+| `robot_init` | 按检测结果创建对应的 `ArmHand` | 无 | 初始化失败会报告错误，不中止 |
 | `led` | 组织一轮 15 步动作（见第 5 节） | 无 | 里面 3 个 `time.sleep` 是节奏的来源，删了动作会连着快跑 |
 
 ### 6.2 `motion.py` 中被本脚本调用的 `ArmHand` 方法
@@ -160,7 +160,7 @@ python indicator_gestures.py
 
 | 报错 / 现象 | 原因 | 解决 |
 | --- | --- | --- |
-| `ModuleNotFoundError: No module named 'yaml'` / `'requests'` | 依赖没装 | `pip install pyyaml requests` |
+| `ModuleNotFoundError: No module named 'yaml'` / `'requests'` | 依赖没装 | `python -m pip install -r requirements.txt` |
 | `ModuleNotFoundError: No module named 'robotic_arm_package'` | 不在代码目录运行 | `cd robotic_arm/barcode_scanner` 后再运行 |
 | `KeyError: 'led5'` 或 `'led0'` | `settings.yaml` 缺键 | 补上键名和 6 个数字 |
 | `TypeError: 'NoneType' object is not subscriptable` | 某个 `led*` 键的值是空的 | 补齐 6 个数字 |

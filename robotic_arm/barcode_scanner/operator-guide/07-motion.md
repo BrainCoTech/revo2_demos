@@ -67,94 +67,9 @@ with open(SETTINGS_PATH, 'r', encoding='utf-8') as f:
 
 `self.device` 固定为 127，`self.hand_side` 记下自己是左臂还是右臂，后面所有分支判断都靠它。
 
-## 5. 完整方法清单
+## 5. 动作与点位
 
-### 5.1 位姿动作（调用 `arm.Movel_Cmd`，笛卡尔直线运动）
-
-| 方法 | 用途 | 读取的 settings 键 | 速度 v |
-| --- | --- | --- | --- |
-| `move_paper1` | 去抓第 1 张纸的位置 | 左臂 `MiddlePoseLeft`；右臂 `paper1Right` | `ArmVelocity`（40） |
-| `move_paper2` | 去抓第 2 张纸的位置 | 左臂 `MiddlePoseLeft`；右臂 `paper2Right` | `ArmVelocity`（40） |
-| `move_paper3` | 去抓第 3 张纸的位置 | 左臂 `MiddlePoseLeft`；右臂 `paper3Right` | `ArmVelocity`（40） |
-| `move_paper4` | 去抓第 4 张纸的位置 | 左臂 `MiddlePoseLeft`；右臂 `paper4Right` | `ArmVelocity`（40） |
-| `scan_barcode2` | 扫描工位第 2 点 | 左臂 `scan_barcode2`；右臂 `scan_barcodeR2` | 左 25 / 右 30 |
-| `scan_barcode3` | 扫描工位第 3 点 | 左臂 `scan_barcode3`；右臂 `scan_barcodeR3` | 左 25 / 右 30 |
-| `scan_barcode4` | 扫描工位第 4 点 | 左臂 `scan_barcode4`；右臂 `scan_barcodeR4` | 左 25 / 右 30 |
-| `water` | 接水第 1 点 | `water`（左右同一个键） | 左 25 / 右 20 |
-| `water1` | 接水第 2 点 | `water1` | 左 25 / 右 20 |
-| `water2` | 接水第 3 点 | `water2` | 左 25 / 右 20 |
-| `water3` | 接水第 4 点 | `water3` | 左 25 / 右 20 |
-| `led0` | LED 工序起始点 | `led0` | 左 25 / 右 30 |
-| `led` | LED 工序主位置 | `led` | 左 25 / 右 10 |
-| `led2` | LED 第 2 点 | `led2` | 左 25 / 右 20 |
-| `led3` | LED 第 3 点 | `led3` | 左 25 / 右 20 |
-| `led4` | LED 第 4 点 | `led4` | 左 25 / 右 20 |
-| `led5` | LED 第 5 点 | `led5` | 左 25 / 右 20 |
-| `gesture1` | 手势动作位姿 1 | `gesture1` | 60 |
-| `gesture2` | 手势动作位姿 2 | `gesture2` | 60 |
-
-注意事项：
-
-- 左臂调用 `move_paper1`～`move_paper4` 时，4 个方法动作完全一样，都是回到 `MiddlePoseLeft`。左臂实际上不参与抓纸，别以为代码错了。
-- `gesture1`、`gesture2` 里只有 `if self.hand_side == RightHandSide` 一个分支，**左臂调用不会有任何动作，也不会报错**，属于静默返回；`Movel_Cmd` 的 `r=0`、`trajectory_connect=0`、`block=True` 全部固定，意思是：不交融、立即规划、等走到位再返回。
-
-### 5.2 写字动作（调用 `arm.Movel_Cmd`，只对左臂生效）
-
-| 方法 | 用途 | 读取的 settings 键 | 速度 v |
-| --- | --- | --- | --- |
-| `write` | 写字基准点 | `write` | `ArmVelocity`（40） |
-| `write1` | 写字点 1 | `write1` | `ArmVelocity`（40） |
-| `write2` | 写字点 2 | `write2` | `ArmVelocity`（40） |
-| `write3` | 写字点 3 | `write3` | `ArmVelocity`（40） |
-| `write4` | 写字点 4 | `write4` | `ArmVelocity`（40） |
-| `write5` | 写字点 5 | `write5` | `ArmVelocity`（40） |
-| `write6` | 写字点 6 | `write6` | `ArmVelocity`（40） |
-| `write7` | 写字点 7 | `write7` | `ArmVelocity`（40） |
-| `write8` | 写字点 8 | `write8` | `ArmVelocity`（40） |
-
-注意事项：
-
-- 9 个写字方法都只写了左臂分支，右臂调用等于什么也没做。
-- `write8` 在 `settings.yaml` 里目前是**空值**（后面没有 6 个数），读出来是 `None`。这时调用 `move_to_writing_waypoint(8)` 会在 SDK 内部执行 `pose[:3]` 时抛 `TypeError: 'NoneType' object is not subscriptable`。要写得先按第 08 篇的说明把位姿补上。
-- 写字轨迹靠一串相邻位姿点连成，点位密度决定笔迹平滑度，速度统一 40。
-
-### 5.3 手指动作（内部都调用 `finger_control`）
-
-| 方法 | 含义 | 写入的 6 个百分比（调用时传入的顺序） |
-| --- | --- | --- |
-| `set_release_pose` | 松球（左右臂同一套值） | `[1, 100, 1, 1, 1, 1]` |
-| `finger_scan_barcode` | 扫描姿态 | `[60, 80, 10, 90, 90, 90]` |
-| `finger_scan_barcode1` | 扫描姿态（食指收起） | `[60, 80, 80, 90, 90, 90]` |
-| `finger_close` | 全部闭合 | `[100, 100, 100, 100, 100, 100]` |
-| `finger_reset` | 全部张开 | `[0, 0, 0, 0, 0, 0]` |
-| `finger_ball` | 握球 | `[100, 100, 100, 100, 100, 100]` |
-| `finger_water` | 接水握杯 | `[100, 100, 100, 100, 100, 100]` |
-| `finger_water2` | 单指压 | `[0, 100, 0, 0, 0, 0]` |
-| `finger_led1` | 单指 | `[0, 90, 0, 0, 0, 0]` |
-| `finger_led2` | 三指微曲 | `[40, 80, 40, 40, 40, 30]` |
-| `finger_led3` | 四指弯曲 | `[80, 80, 90, 90, 90, 90]` |
-| `finger_paper` | 捏纸 | `[100, 100, 100, 0, 0, 0]` |
-| `finger_pen` | 握笔 | `[0, 90, 100, 100, 100, 100]` |
-| `finger_pen1` | 握笔（拇指内收） | `[100, 90, 100, 100, 100, 100]` |
-| `finger_gesture1` | 单指点 | `[40, 0, 0, 100, 100, 100]` |
-| `finger_gesture2` | 内收式 | `[100, 0, 0, 0, 100, 100]` |
-| `finger_gesture3` | 两指夹 | `[0, 50, 0, 0, 100, 100]` |
-| `finger_gesture4` | 两指捏（两段：先 `[0,90,0,0,0,0]`，停 0.5 秒，再 `[60,90,60,0,0,0]`） | 见左 |
-| `finger_gesture5` | 鼠标手势 | `[0, 45, 20, 0, 20, 100]` |
-| `finger_gesture6` | 兔子头 | `[100, 80, 0, 100, 100, 0]` |
-| `finger_gesture7` | 三指捏 | `[63, 100, 56, 68, 0, 0]` |
-| `finger_gesture8` | 托夹式 | `[100, 100, 0, 0, 0, 0]` |
-| `finger_gesture9` | 食指弹（四段，间隔 1/1/0.5 秒） | `[0,100,100,0,0,0]` → `[100,100,100,0,0,0]` → `[100,100,0,0,0,0]` → `[0,100,0,0,0,0]` |
-| `finger_gesture10` | 中指弹（四段，间隔 1/1/0.5 秒） | `[0,100,0,100,0,0]` → `[100,100,0,100,0,0]` → `[100,100,0,0,0,0]` → `[0,100,0,0,0,0]` |
-| `finger_gesture11` | 弯钩 9 | `[80, 0, 50, 100, 100, 100]` |
-| `finger_gesture12` | 数字 666 | `[20, 0, 100, 100, 100, 0]` |
-
-26 个手指方法都不读 `settings.yaml`，数值直接写死在代码里。想改手势只能改代码或按第 08 篇新增键再改代码引用。
-
-### 5.4 内部工具
-
-`__init__(hand_side)`：选择左右臂、连接、配 Modbus、给手部写 901，见第 4 节。
-`finger_control(finger_data)`：唯一真正下发手指指令的函数，见第 6 节。
+`move_paper1()` 至 `move_paper4()` 根据选定手侧使用对应点位。写字统一调用 `move_to_writing_waypoint(index)`，仅支持左臂。入口的运动顺序见[写字手册](06-writing.md)，配置字段见[工位配置](08-settings.md)。
 
 ## 6. `finger_control` 的寄存器打包原理
 
@@ -224,57 +139,6 @@ def water(self):
 2. 两个分支可以读**不同的 settings 键**（例如 `move_paper1` 左臂读 `MiddlePoseLeft`、右臂读 `paper1Right`），也可以读**同一个键但用不同速度**（例如 `water`）。
 3. 分支不是 `else` 而是 `elif`：如果 `hand_side` 既不是 `Left` 也不是 `Right`（比如传了 `'left'` 小写），整个方法什么也不做，也不报错。这是排查“调用没反应”时最容易忽略的一条。加新动作时**两个分支都要写**，漏一个就会出现“一边能动、一边不动”。
 
-## 8. 新手最常踩的 3 个坑
+## 8. 运行前核对
 
-### 坑 1：位姿是 `None`，一动就崩
-
-现象：调用 `move_to_writing_waypoint(8)` 时报 `TypeError: 'NoneType' object is not subscriptable`，报错栈落在 `robotic_arm.py` 的 `Movel_Cmd` 里（`po1.position = Pos(*pose[:3])`）。
-
-原因：`settings.yaml` 里 `write8:` 后面是空的，读出来是 `None`，SDK 拿 `None` 去切片就崩了。
-
-处理：
-
-1. 打开 `robotic_arm/barcode_scanner\settings.yaml`，给 `write8` 补 6 个数（格式见第 08 篇），补完先跑第 08 篇的自检命令确认 `None` 消失。
-2. 如果某个键整行被删了，报的会是 `KeyError`，发生在 `import motion` 那一刻——这类错误和“位姿为空”是两回事。
-
-### 坑 2：连接失败，程序卡住或动作全无
-
-现象：程序能跑，但机械臂不动；或者构造 `ArmHand` 时长时间没反应。
-
-排查顺序：
-
-1. 网线是否插好，电脑网段是否和机械臂同段（当前配置 `192.168.1.18` / `192.168.1.19`）。
-2. 用 ping 确认通不通：
-
-```powershell
-ping 192.168.1.18
-```
-
-3. 检查 IP 有没有写错位置：左臂必须是 `RoboticLeftArmIP`，右臂必须是 `RoboticRightArmIP`；SDK 连接用的是 8080 端口，防火墙或 VPN 抢占网卡会导致连不上，先关掉 VPN 再试。
-4. 如果只有手指不动、机械臂能动，问题在 Modbus 这一段：确认末端接口板已上电、手部设备地址确实为 127、波特率 460800 与手部一致。
-5. 报错码不会自动打印给人看，看终端里 SDK 的 `logger_` 输出（`Set_Modbus_Mode`、`Write_Registers` 后面跟的数字，0 才是成功）。
-
-### 坑 3：手指方向反了
-
-现象：想让它张开，它反而闭合；或者某个手指的动作和预期相反。
-
-处理顺序：
-
-1. 先跑自检：`finger_reset()` 应该全张开，`finger_close()` 应该全闭合。如果这两个都反了，说明 0/100 的定义与当前手部固件相反。
-2. 只想临时改一个手势：把该手指的数值改成 `100 - 原值`。例如 `finger_led1` 里 `90` 改成 `10`。
-3. 想全局反过来：改 `finger_control` 里的 `adjusted_data` 映射只能换顺序（换的是哪根手指，不是方向），要反方向必须对数值取补，别把这两件事搞混；改之前先备份 `motion.py`，改完只测 `finger_reset()` / `finger_close()`，确认无误再测复杂手势。
-
-## 9. 最小上手流程
-
-```powershell
-cd robotic_arm/barcode_scanner
-python -c "from motion import ArmHand; h = ArmHand('Right'); h.finger_reset(); h.finger_close()"
-```
-
-执行顺序建议：
-
-1. 先只构造对象，不动作，确认没有异常。
-2. 再测 `finger_reset()` / `finger_close()`，确认手指方向和幅度。
-3. 最后测位姿动作，速度先用 10 左右，确认路径上没人、没障碍；项目没有自动急停，任何动作测试都要有人守在急停按钮旁边。
-
-> 返回目录：[README.md](README.md)
+保留完整仓库，原生库位于仓库根目录下的 `robotic_arm/robotic_arm_package/libs/`。在动作脚本目录安装 `requirements.txt`，根据工位复核所选手侧的地址、速度和位姿，再运行相应入口。

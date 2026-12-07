@@ -27,6 +27,15 @@ python -m pip install -r requirements.txt
 
 触觉自适应抓取还需要按 [Revo 2 Python SDK 安装说明](https://www.brainco-hz.com/docs/revolimb-hand/revo2/python_sdk.html) 安装与平台匹配的 `bc_stark_sdk` wheel。触觉入口加载 `hardness_detect_model_front.pth` 和 `slip_detection_model.pkl`。当前滑移判定使用触觉数据的方差阈值。模型目录里的 `rf_regressor.joblib` 和 `metrics.json` 未被当前入口引用，来源和用途待确认。连接设备前检查 `revo2_adaptive_grasp.py` 中的设备配置：当前入口会校准触觉传感器，硬度和滑移计算的目标电流仅供观察。
 
+## 触觉水果演示的启动与排错
+
+在 `robotic_arm/tactile_fruit_grasp/` 安装依赖和匹配的手部 SDK，核对右臂 IP 与水果点位后运行 `python revo2_adaptive_grasp.py`。
+
+1. 程序通过 Modbus 打开手部设备并检查是否为 Revo 2 触觉版。若提示设备型号不符，检查连接的手及串口。
+2. 重置并校准五个触觉传感器，读取首帧。此时若读取失败，先检查手部通信和传感器状态；程序会关闭连接，机械臂尚未初始化。
+3. 首帧成功后，右臂移动到初始点位，随后启动采集、算法和控制任务。每轮按葡萄、橘子、苹果的顺序执行，共 10 轮。
+4. 若出现 `Fruit waypoint motion failed with status …`，记录驱动返回码，核对右臂连接、使能状态和对应工位点位。程序取消后续演示并清理连接；重新运行前先确认机械臂及手中物体的实际状态。
+
 ## 视觉模型
 
 运行视觉倒水示例前，在仓库根目录执行以下命令。脚本将权重下载到视觉项目的 `model/yolo/`，校验 SHA-256，并复用已校验的本地文件。

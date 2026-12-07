@@ -26,7 +26,7 @@
 2. 安装两个第三方库（只需装一次）：
 
 ```powershell
-python -m pip install pyyaml requests
+python -m pip install -r requirements.txt
 ```
 
 3. 确认能 ping 通机械臂（下面命令能返回「来自 … 的回复」即可）：
@@ -44,7 +44,7 @@ ping 192.168.1.19
 | `gesture.py` | 本手册的入口脚本 |
 | `motion.py` | 控制层，里面是 `ArmHand` 类 |
 | `settings.yaml` | 位姿与速度配置，`motion.py` 启动时必须读到 |
-| `robotic_arm_package\` | 睿尔曼官方 SDK 目录（含 `RM_Base.dll`），不要改动 |
+| 机械臂驱动 | 仓库中的 `robotic_arm/robotic_arm_package/` 包含 Python 封装和原生库；示例子目录仅提供导入入口 |
 
 ## 3. 运行步骤
 
@@ -150,7 +150,7 @@ python gesture.py
 | 函数名 | 作用 | 参数 | 新手注意点 |
 | --- | --- | --- | --- |
 | `__init__` | 建对象，加载配置并初始化 | 无 | 一创建就联网，所以运行即尝试连机械臂 |
-| `load_settings` | 依次找 `2ndHandDemo/2ndHandDemo/settings.yaml`、`./settings.yaml`、`../settings.yaml`、`settings.yaml` | 无 | 成功会打印 `成功加载配置文件: 路径`；都找不到会打印 `未找到配置文件，使用默认设置` |
+| `load_settings` | 按脚本位置读取同目录的 `settings.yaml` | 无 | 读取失败时检查文件是否存在、YAML 是否有效 |
 | `test_arm_connection` | 用 HTTP GET 访问 `http://IP/`，状态码 200 视为在线 | `ip_address`：字符串 IP | 超时 2 秒；失败只打印不报错 |
 | `detect_arm_type` | 先试左臂再试右臂，返回 `'left'` / `'right'` | 无 | 两条 IP 都不通时返回 `None`，脚本不会报错，会继续往下走 |
 | `robot_init` | 按检测结果只初始化一侧的 `ArmHand` | 无 | 打印 `最终确定的机械臂类型: xxx`，再打印 `左臂初始化完成` 或 `右臂初始化完成` |
@@ -209,14 +209,14 @@ gesture1:
 | 报错信息 | 原因 | 解决办法 |
 | --- | --- | --- |
 | `无法连接到 192.168.1.18: ...` 且紧接着 `无法连接到 192.168.1.19: ...` | 两条 IP 都不通，网线没插、网段不对或机械臂没上电 | 先 `ping 192.168.1.19` 确认连通；再核对 `settings.yaml` 里的 IP 与机械臂实际 IP |
-| `最终确定的机械臂类型: None` | 同上，检测失败返回 `None` | 恢复网络后重跑；出现这行后面一定出错，不要继续操作 |
+| `Neither configured arm responded` | 两侧地址探测均失败，脚本退出 | 核对工位地址和网络后重新运行 |
 | `AttributeError: 'NoneType' object has no attribute 'finger_reset'` | 两条 IP 都不通，`robot_init()` 初始化失败，`left_arm_hand` / `right_arm_hand` 还是 `None` | 检查网线、IP、机械臂电源后重启脚本 |
 | `左臂初始化失败: ...` 或 `右臂初始化失败: ...` | 网络通了但 SDK 建连失败（控制器忙、端口被占用、机械臂未使能） | 关掉其他正在运行的演示脚本，重新上电机械臂后重试 |
-| `成功加载配置文件: ...` 没有出现，而是 `未找到配置文件，使用默认设置` | 当前工作目录里找不到 `settings.yaml` | 先 `cd robotic_arm/barcode_scanner` 再运行 |
+| 找不到配置文件 | 脚本目录缺少 `settings.yaml` | 恢复与当前脚本配套的配置文件 |
 | `FileNotFoundError: ... settings.yaml`（在 `import motion` 时抛出） | `motion.py` 按自身位置读 `settings.yaml`，文件被删或改名 | 恢复 `robotic_arm/barcode_scanner\settings.yaml`（可用同目录的 `settings.yaml.bak`） |
 | `ModuleNotFoundError: No module named 'yaml'` | 没装 pyyaml | `python -m pip install pyyaml` |
 | `ModuleNotFoundError: No module named 'requests'` | 没装 requests | `python -m pip install requests` |
-| `OSError: [WinError 126] 找不到指定的模块` | SDK 动态库加载失败 | 确认 `robotic_arm_package\libs\win_64\RM_Base.dll` 存在；用 64 位 Python |
+| `OSError: [WinError 126] 找不到指定的模块` | SDK 动态库加载失败 | 确认 `robotic_arm/robotic_arm_package/libs\win_64\RM_Base.dll` 存在；用 64 位 Python |
 | 控制台在跑、提示也在等回车，但**手指完全不动** | 灵巧手没插好、RS485 没通、灵巧手未使能 | 检查末端 RS485 线；重启脚本让寄存器 901 重新写入；换一只手对比 |
 | 按了回车，手指只动了一下就不动了 | 灵巧手供电不足或被卡住 | 断电检查手指有没有被异物卡死 |
 

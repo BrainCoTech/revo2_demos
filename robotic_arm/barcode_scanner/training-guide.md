@@ -1,4 +1,8 @@
-# 机械臂仓库代码培训文档
+# 基础版代码培训资料
+
+当前入口、运行命令和工位参数见[操作手册](operator-guide/README.md)。下文保留原 ZIP 版本的结构和代码讲解；其中的目录、行号、配置和历史问题对应整理前版本。当前写字点位见[写字手册](operator-guide/06-writing.md)，腕部配置见[腕部旋转手册](operator-guide/09-wrist-rotation.md)。
+
+## 原包资料
 
 ## 0. 怎么用这份文档
 

@@ -13,7 +13,7 @@
    - 加载 `model\yolo\yolo26l-seg.pt`（已验证是 80 类 COCO 分割模型，63.7 MB）；
    - 起一个后台线程 `image_stream()`，持续刷新名为 `detection` 的 OpenCV 窗口。
 4. 主线程进入 `while True`，每一轮做三件事：
-   - `robot.calculate_obj_hand()`：清空旧坐标 → 把 `eye.obj_detect` 置 True（后台线程开始做 YOLO 推理）→ 死等，直到 `DetectClasses` 里**每一个**类都拿到稳定的相机坐标平均值（`obj_coordinate_camera_avg`）→ 调用 `arm_hand.calculate_obj_coordinate_hand()` 用当前末端位姿做手眼变换，得到机械臂底座坐标 → `obj_detect` 置 False（停止推理，省 CPU）→ 打印坐标。
+   - `robot.calculate_obj_hand()`：清空旧坐标 → 把 `eye.obj_detect` 置 True（后台线程开始做 YOLO 推理）→ 最多等待 30 秒，直到 `DetectClasses` 里**每一个**类都拿到稳定的相机坐标平均值（`obj_coordinate_camera_avg`）→ 调用 `arm_hand.calculate_obj_coordinate_hand()` 用当前末端位姿做手眼变换，得到机械臂底座坐标 → `obj_detect` 置 False（停止推理，省 CPU）→ 打印坐标。
    - `robot.arm_hand.pour_water()`：开手 → 移到瓶子上方的接近点 → 直线进到抓取点 → 合手 → 把瓶子移到杯子上方 → 腕关节 6 步进 -100° 倾倒、停 4 秒 → 回正、停 3 秒 → 放回抓取点 → 松手 → 退到接近点 → 回 `RecognizeObjPose` → 复位手指。
    - `time.sleep(10)`：等 10 秒再开始下一轮。
 5. 这个循环**没有退出条件**，只能 `Ctrl+C` 或关窗口结束。
@@ -81,7 +81,8 @@ ultralytics
 
 ```powershell
 cd robotic_arm/barcode_scanner/vision
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python download_model.py
 ```
 
 模型文件位置：必须放在代码同级的 `model\yolo\` 下，即
@@ -302,7 +303,7 @@ python -c "from compute_matrix import compute; compute(r'robotic_arm/barcode_sca
 1. **只改抓取效果**：只动 `settings.yaml` 的 `*PositionBias`（米级微调，一次改 0.005~0.01）、`*ArmOrientation`（弧度）和 `*FingerData`。改完重跑 `main.py`，不要动代码。
 2. **改速度**：`ArmVelocity`（1~100，新手建议 5~10）。注意 `pour_water` 里倾倒用 `Joint_Step_Cmd(..., v=20)`、标定脚本里 `move_velocity = 10` 都是**写死在代码里**的，改配置不影响它们。
 3. **换识别目标**：改 `DetectClasses`，但值必须是 `coco.yaml` 里的类名（如 `apple`、`bowl`、`wine glass`）。而且 `main.py` 的动作只处理 `bottle` 和 `cup`，把它们从列表里去掉会在 `pour_water` 里抛 `KeyError`；想换成"拿苹果"必须改 `main.py` 的最后两行去调用 `robot.arm_hand.eat_apple()`。
-4. **换模型**：路径 `model_name = 'yolo26l-seg'` 写死在 `vision.py` 第 73 行，模型名和目录都不可配置。要么把新权重命名成 `yolo26l-seg.pt` 覆盖旧文件，要么改这一行代码。新模型**类别下标必须与 `coco.yaml` 一致**，否则 `classes_id`（39/41）会指到别的类。
+4. **换模型**：在 `settings.yaml` 设置 `Model` 文件名，并把匹配的分割权重放入 `model/yolo/`。类别编号需与 `coco.yaml` 一致。倒水入口要求 `DetectClasses` 同时包含 bottle 和 cup。
 5. **改用 GPU 推理**：`yolo_object_detection` 里 `device='cpu'` 写死，改 `'cuda:0'` 或 `0` 可显著提速（本机 torch 是 cu128 版本，具备条件）。
 6. **改置信度**：`conf=0.6` 写在 `vision.py` 的 `predict` 调用里，不是配置项。
 7. **改标定张数**：`auto_calibration.py` 里 `range(20 - 1)` 与 `move_range` 是硬编码；`compute_matrix.py` 里 `range(0, 50)` 是图片搜索上限，改张数要同时看这两处。
@@ -312,7 +313,7 @@ python -c "from compute_matrix import compute; compute(r'robotic_arm/barcode_sca
 | 报错 | 原因 | 解决 |
 | --- | --- | --- |
 | `FileNotFoundError: ... 'vision\settings.yaml'` | 跑的是**旧版本代码**（旧版硬编码了相对路径）；当前版本已改为按 `__file__` 定位 | 确认 `vision.py` 第 15 行是 `os.path.join(BASE_DIR, 'settings.yaml')`；若是旧代码，更新后再跑 |
-| `FileNotFoundError` 指向 `...model\yolo\yolo26l-seg.pt` | 模型缺失或放错层（中间层也有个空的 `model\yolo`） | 放到代码目录的 `model\yolo\` 下，大小约 63.7 MB |
+| 找不到 YOLO 权重 | 本地缺少配置指定的模型 | 默认模型可在视觉目录运行 `python download_model.py` 下载并校验 |
 | `ModuleNotFoundError: No module named 'pyrealsense2'` | 依赖未装 | `pip install -r requirements.txt`；RealSense 还需要 USB3 口 |
 | `RuntimeError: No device connected` / `IndexError: list index out of range`（`rs.context().devices[0]`） | 相机没插、被别的程序占用、或接了多台 | 只接一台相机，关掉 RealSense Viewer 等占用程序，换 USB3 口 |
 | `ValueError: Invalid HandSide: xxx ...` | `settings.yaml` 的 `HandSide` 不是 `Left`/`Right` | 改成 `Right` 或 `Left` |

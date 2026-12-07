@@ -13,7 +13,7 @@
 | 控制层 | `motion.py` | 少改。里面是 `ArmHand` 类，封装了所有动作 |
 | 场景层 | `gesture.py` / `paper.py` / `scan_barcode.py` / `water.py` / `indicator_gestures.py` / `write.py` | 要改。决定动作顺序和交互 |
 | 实验脚本 | `wrist_rotate.py` | 按需。目前缺配置文件，跑不通 |
-| 官方 SDK | `robotic_arm_package\` | **不要改**。睿尔曼官方库 |
+| 机械臂驱动 | 仓库中的 `robotic_arm/robotic_arm_package/` 包含 Python 封装和原生库；示例子目录仅提供导入入口 |
 | 独立子项目 | `vision\` | 单独的入口与配置，见 [10 号文档](10-vision.md) |
 | 备份 | `settings.yaml.bak` | 不要改。裁剪配置前的旧数据 |
 
@@ -26,7 +26,7 @@
 ```powershell
 cd robotic_arm/barcode_scanner
 python --version
-pip install pyyaml requests
+python -m pip install -r requirements.txt
 ```
 
 ### 第 2 步：确认硬件连通
@@ -95,7 +95,7 @@ python gesture.py
 | `water.py` | 自动适配 | 否 | 8 个动作 | 有两次 `input(...)` 人工确认 |
 | `indicator_gestures.py` | 自动适配 | 是 | 10 个动作 | 带 1~4 秒停顿 |
 | `write.py` | 自动识别 | 否 | 3 个手指姿态 + 10 个点位 | 共 11 次回车；`write*` 仅左臂生效 |
-| `wrist_rotate.py` | 单臂 | 否 | 2 步 | 缺 `wrist_rotate\settings1.yaml`，需先创建 |
+| `wrist_rotate.py` | 左臂 | 否 | 两次关节步进 | 读取同目录 `settings.yaml` |
 | `vision\` | **独立子项目** | 是 | 视觉闭环 | RealSense + YOLO 分割 + 手眼标定，自带入口 `main.py`，与上表脚本互不影响 |
 
 ---
@@ -117,10 +117,10 @@ python gesture.py
 
 | 现象 | 先查什么 |
 | --- | --- |
-| `ModuleNotFoundError: No module named 'yaml'` | `pip install pyyaml requests` |
+| `ModuleNotFoundError: No module named 'yaml'` | `python -m pip install -r requirements.txt` |
 | `FileNotFoundError: settings.yaml` | 当前目录里有没有这个文件 |
 | 打印"无法连接到 192.168.1.x" | 网线、IP、机械臂是否上电；`ping` 一下 |
-| `最终确定的机械臂类型: None` | 两侧都 ping 不通，脚本会误当右臂继续，必须先修网络 |
+| `Neither configured arm responded` | 两侧地址探测均失败，脚本退出 | 核对工位地址和网络后重新运行 |
 | 回车后机械臂**完全不动也不报错** | 1) 是不是连了右臂而该方法只有左臂分支（`write*`）；2) 位姿值是否为 `None` |
 | `AttributeError: 'NoneType' object has no attribute ...` | 手臂初始化失败，`left_arm_hand`/`right_arm_hand` 为 `None` |
 | yaml 报 `ScannerError` / `ParserError` | 缩进用了 Tab、短横线后没空格、少了数字 |
@@ -143,7 +143,6 @@ python gesture.py
 | 限制 | 影响 | 详见 |
 | --- | --- | --- |
 | `write.py` 的握笔手指姿态写死在 `motion.py` | 想调松紧只能改代码，yaml 里调不了 | 06 文档 10.4 |
-| `wrist_rotate.py` 缺 `wrist_rotate\settings1.yaml` | 脚本无法运行 | 09 文档 |
 | `detect_arm_type()` 两侧都不通时返回 `None` | 不报错，直接当右臂初始化，问题被掩盖 | 07 文档第 8 节、01~06 文档排错表 |
 | `paper.py` 的 `move_paper*` 左臂分支只是回 `MiddlePoseLeft` | 左臂不参与抓纸，属设计现状 | 07 文档 5.1 |
 | `vision` 子项目**没有任何脑机接口代码**，`bci` 只出现在目录名 | 实际能力是"视觉引导抓取"，不要按脑机接口预期使用 | 10 文档第 1、9 节 |

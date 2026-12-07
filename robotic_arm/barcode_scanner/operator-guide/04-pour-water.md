@@ -32,7 +32,7 @@ python --version
 2. 安装依赖（只需一次）：
 
 ```powershell
-pip install pyyaml requests
+python -m pip install -r requirements.txt
 ```
 
 3. 检查依赖是否装好（不报错就是好了）：
@@ -48,7 +48,7 @@ python -c "import yaml, requests; print('ok')"
 1. `robotic_arm/barcode_scanner\water.py`
 2. `robotic_arm/barcode_scanner\motion.py`
 3. `robotic_arm/barcode_scanner\settings.yaml`（有 `water`、`water1`、`water2`、`water3` 四个键）
-4. `robotic_arm/barcode_scanner\robotic_arm_package\` 目录（官方 SDK，含 `libs\` 动态库，不要改）
+4. `robotic_arm/robotic_arm_package\` 目录（官方 SDK，含 `libs\` 动态库，不要改）
 
 小提示：`motion.py` 会按「自己所在目录」去找 `settings.yaml`，所以这两个文件必须放在同一个目录里。
 
@@ -88,16 +88,16 @@ python water.py
 
 （注释：`arm_type` 是英文小写，所以打印出来是 `执行left臂倒水动作`，看到 `left` 是正常现象。）
 
-5. 看到 `111` 提示符时，按回车继续；整个流程会在第二个 `111` 之后跑完，脚本自动退出。
+5. 看到 回车确认 提示符时，按回车继续；整个流程会在第二个 回车确认 之后跑完，脚本自动退出。
 
 ## 4. 运行中如何交互
 
 | 出现的内容 | 什么时候出现 | 你要做什么 |
 | --- | --- | --- |
-| `111` | 第 1 次：到达 `water` 位姿、手指全闭合之后 | 先看一眼机械臂是否夹稳了杯子，再按回车 |
-| `111` | 第 2 次：倾倒完成、停在 `water3` 位姿之后 | 确认姿势没问题，按回车让机械臂复位 |
+| 回车确认 | 第 1 次：到达 `water` 位姿、手指全闭合之后 | 先看一眼机械臂是否夹稳了杯子，再按回车 |
+| 回车确认 | 第 2 次：倾倒完成、停在 `water3` 位姿之后 | 确认姿势没问题，按回车让机械臂复位 |
 
-- 这 9 个字符的提示只是 `input(...)` 的提示文字，不是让你输入 `111`，直接按回车即可。
+- 提示出现后请核对当前动作，再按回车继续。
 - 程序在等你按回车时会停住不动。想退出就 `Ctrl+C`，但机械臂会停在原地不会主动回位（详见第 9 节）。
 
 ## 5. 动作流程拆解
@@ -125,10 +125,10 @@ python water.py
 | 函数名 | 作用 | 参数 | 新手注意点 |
 | --- | --- | --- | --- |
 | `__init__` | 建对象时自动加载配置并初始化机械臂 | 无 | 一运行就会尝试连臂，接错网络会在这里就失败 |
-| `load_settings` | 依次探测 4 个路径找 `settings.yaml`，找到就返回内容 | 无 | 找不到只打印「未找到配置文件，使用默认设置」但仍继续跑，后面会出错 |
+| `load_settings` | 按脚本位置读取同目录的 `settings.yaml` | 无 | 读取失败时检查文件是否存在、YAML 是否有效 |
 | `test_arm_connection` | 用 `requests.get("http://{ip}/", timeout=2)` 探测机械臂是否在线，状态码 200 算在线 | `ip_address`：字符串 IP | 只是 HTTP 探测，探不到不代表一定没接臂，也可能是网页服务没开 |
 | `detect_arm_type` | 先探左臂再探右臂，返回 `'left'` 或 `'right'` | 无 | 两台都不通时什么都不返回（`None`），程序会误当成右臂继续跑 |
-| `robot_init` | 按检测结果只创建一侧的 `ArmHand`，并打印初始化结果 | 无 | 初始化失败只打印「左臂初始化失败: …」，不会中止程序 |
+| `robot_init` | 按检测结果只创建一侧的 `ArmHand`，并打印初始化结果 | 无 | 初始化失败会报告「左臂初始化失败: …」，不会中止程序 |
 | `water` | 组织整个倒水动作顺序（第 5 节那张表） | 无 | `hand` 为 `None` 时打印「…臂未初始化!」并直接返回 |
 
 ### 6.2 `motion.py` 中被本脚本调用的 `ArmHand` 方法
@@ -156,7 +156,7 @@ python water.py
 
 | 报错 / 现象 | 原因 | 解决 |
 | --- | --- | --- |
-| `ModuleNotFoundError: No module named 'yaml'` | 没装依赖 | `pip install pyyaml requests` |
+| `ModuleNotFoundError: No module named 'yaml'` | 没装依赖 | `python -m pip install -r requirements.txt` |
 | `ModuleNotFoundError: No module named 'requests'` | 同上 | 同上 |
 | `ModuleNotFoundError: No module named 'robotic_arm_package'` | 不在代码目录里运行 | 先 `cd robotic_arm/barcode_scanner` 再运行 |
 | `KeyError: 'water'` | `settings.yaml` 少了这个键 | 补上键与 6 个数字 |
