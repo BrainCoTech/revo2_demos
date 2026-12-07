@@ -4,8 +4,8 @@
 
 | 示例 | 目录 | 脚本 |
 |---|---|---|
-| 基础版使用扫描枪 | [barcode_scanner](robotic_arm/barcode_scanner/) | `saomiao.py` 包含左右臂协同动作，需要按双臂工位检查配置 |
-| 视觉倒水 | [视觉子项目](robotic_arm/barcode_scanner/brainco_bci_rmrevo2/brainco_bci_rmrevo2/brainco_bci_rmrevo2/) | `main.py` 使用 RealSense 定位目标并循环执行倒水 |
+| 基础版使用扫描枪 | [barcode_scanner](robotic_arm/barcode_scanner/) | `scan_barcode.py` 优先选择能响应探测的左臂，其次选择右臂，两侧均无响应时退出 |
+| 视觉倒水 | [视觉子项目](robotic_arm/barcode_scanner/vision/) | `main.py` 使用 RealSense 定位目标并循环执行倒水 |
 | 触觉版抓取水果 | [tactile_fruit_grasp](robotic_arm/tactile_fruit_grasp/) | `revo2_adaptive_grasp.py` 包含触觉控制与机械臂动作。`grapes.py` 单独调用右臂预设动作 |
 
 各示例共用 [机械臂驱动](robotic_arm/robotic_arm_package/)，其中包含 Linux 和 Windows 的 RM_Base 原生库。请下载完整仓库，保留各示例与驱动的相对目录结构。
@@ -18,12 +18,16 @@
 python -m pip install -r requirements.txt
 ```
 
-触觉自适应抓取还需要按 [Revo 2 Python SDK 安装说明](https://www.brainco-hz.com/docs/revolimb-hand/revo2/python_sdk.html) 安装与平台匹配的 `bc_stark_sdk` wheel。两个触觉模型随仓库提供。连接设备前检查 `revo2_adaptive_grasp.py` 中的设备配置：当前入口会写入预设序列号并校准触觉传感器。
+触觉自适应抓取还需要按 [Revo 2 Python SDK 安装说明](https://www.brainco-hz.com/docs/revolimb-hand/revo2/python_sdk.html) 安装与平台匹配的 `bc_stark_sdk` wheel。两个触觉模型随仓库提供。连接设备前检查 `revo2_adaptive_grasp.py` 中的设备配置：当前入口会校准触觉传感器，硬度和滑移计算的目标电流仅供观察。
 
 ## 视觉模型
 
 运行视觉倒水示例前，在仓库根目录执行以下命令。脚本将权重下载到视觉项目的 `model/yolo/`，校验 SHA-256，并复用已校验的本地文件。
 
 ```bash
-python robotic_arm/barcode_scanner/brainco_bci_rmrevo2/brainco_bci_rmrevo2/brainco_bci_rmrevo2/download_model.py
+python robotic_arm/barcode_scanner/vision/download_model.py
 ```
+
+进入视觉项目 `robotic_arm/barcode_scanner/vision` 后，先安装该目录的依赖并运行 `python download_model.py`。在 `settings.yaml` 核对机械臂地址、手侧、点位、抓取偏移和手眼标定矩阵。`Model` 指定 `model/yolo/` 中的权重文件，`DetectClasses` 选择目标，`coco.yaml` 提供 COCO 类别编号。默认倒水流程需要同时识别 bottle（39）和 cup（41）。工位和标定确认后运行 `python main.py`，脚本先移动到识别位，等待目标最多 30 秒，再按识别结果倒水。
+
+旧版 `saomiao.py` 对应同目录的 `scan_barcode.py`，触觉版 `zhendong.py` 对应 `vibration.py`。使用旧工位配置时，请将原有标定值迁移到现有字段，扫码点位前缀由 `saomiao` 改为 `scan_barcode`；写字点位见[左臂写字手册](robotic_arm/barcode_scanner/operator-guide/06-writing.md)。

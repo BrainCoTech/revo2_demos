@@ -34,10 +34,6 @@ class Robot:
         # 初始化Revo2设备连接
         client, slave_id = await open_modbus_revo2()  # 建立与Revo2设备的Modbus通信连接
         
-        # 设备认证和设置
-        await client.factory_set_key(slave_id, "stark-level1")  # 设置设备认证密钥
-        await client.factory_set_device_sn(slave_id, "BCXTR2147J2500008")  # 设置设备序列号
-        
         # 触觉传感器初始化和校准
         await client.touch_sensor_reset(slave_id, 0x1f)  # 重置所有触觉传感器(0x1f = 二进制11111，表示5个传感器)
         await client.touch_sensor_calibrate(slave_id, 0x1f)  # 校准所有触觉传感器
@@ -72,14 +68,14 @@ class Robot:
                 
                 # 初始抓取阶段：给所有手指施加电流
                 print('开始抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # 设置6个手指的电流为-1000
+                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing initialization current preset
                 await asyncio.sleep(2)  # 等待抓取稳定
 
                 #抓葡萄
                 self.right_arm_hand.grapes2()
                 # 启动自适应抓取控制：指定手指数量和过渡时间
                 print('启动自适应抓取')
-                await controller.set_adaptive_grasp_command_speed(num_of_fingers=num_of_fingers, t=2.0)
+                await controller.grasp_grapes(num_of_fingers=num_of_fingers, t=2.0)
                 # 保持抓取状态5秒
                 print('保持抓取状态...')
                 await asyncio.sleep(3)
@@ -90,21 +86,21 @@ class Robot:
                 self.right_arm_hand.grapes2()
                 # 释放抓取
                 print('释放抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # 设置电流为0来释放
+                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
                 self.right_arm_hand.grapes1()
                 #或者使用释放命令，如果控制器支持的话
                 # await controller.set_release_command()
 
                 #抓橘子
                 self.right_arm_hand.grapes4()
-                await controller.set_adaptive_grasp_command_speed2(num_of_fingers=num_of_fingers, t=2.0)
+                await controller.grasp_orange(num_of_fingers=num_of_fingers, t=2.0)
                 self.right_arm_hand.grapes1()
                 time.sleep(1)
                 self.right_arm_hand.grapes3()
                 await asyncio.sleep(3)
                 self.right_arm_hand.grapes4()
                 print('释放抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # 设置电流为0来释放
+                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
                 self.right_arm_hand.grapes1()
                 # 等待一段时间后开始下一次抓取
                 print('等待下一次抓取...')
@@ -113,7 +109,7 @@ class Robot:
                 #抓苹果
                 self.right_arm_hand.grapes55()
                 self.right_arm_hand.grapes5()
-                await controller.set_adaptive_grasp_command_speed3(num_of_fingers=num_of_fingers, t=2.0)
+                await controller.grasp_apple(num_of_fingers=num_of_fingers, t=2.0)
                 # self.right_arm_hand.grapes_finger()
                 self.right_arm_hand.grapes1()
                 time.sleep(1)
@@ -122,7 +118,7 @@ class Robot:
                 self.right_arm_hand.grapes55()  
                 self.right_arm_hand.grapes5()
                 print('释放抓取')
-                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # 设置电流为0来释放
+                await client.set_finger_currents(slave_id, [-1000,0,-1000,-1000,-1000,-1000])  # Existing release current preset
                 self.right_arm_hand.grapes1()
                 # 等待一段时间后开始下一次抓取
                 print('等待下一次抓取...')

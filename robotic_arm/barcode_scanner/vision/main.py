@@ -19,12 +19,13 @@ class Robot:
     def vision_init(self):
         self.eye = Eye()
 
-    def calculate_obj_hand(self):
+    def calculate_obj_hand(self, timeout=30):
         # initialize obj coordinate
         self.eye.initialize_obj_coordinate(self.eye.classes)
         # obj detection
         self.eye.obj_detect = True
 
+        deadline = time.monotonic() + timeout
         while True:
             get_obj_coordinate = 0
             for class_name in self.eye.classes:
@@ -34,6 +35,9 @@ class Robot:
             if get_obj_coordinate == len(self.eye.classes):
                 # only when all the obj coordinates are got, code move on
                 break
+            if time.monotonic() >= deadline:
+                self.eye.obj_detect = False
+                raise TimeoutError("Timed out waiting for configured objects")
             time.sleep(1. / 30)
         # calculate_obj_coordinate_hand
         self.arm_hand.calculate_obj_coordinate_hand(self.eye.obj_coordinate_camera_avg)

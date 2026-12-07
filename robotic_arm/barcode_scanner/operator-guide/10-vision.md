@@ -1,4 +1,4 @@
-# brainco_bci_rmrevo2 操作手册（脑机接口 + 视觉引导）
+# vision 操作手册（脑机接口 + 视觉引导）
 
 ## 1. 这个子项目能做什么
 
@@ -22,7 +22,7 @@
 
 ## 2. 目录结构逐个文件说明
 
-代码根目录：`D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2\`（下面简称"代码目录"）。
+代码根目录：`robotic_arm/barcode_scanner/vision\`（下面简称"代码目录"）。
 
 | 文件 / 目录 | 作用 | 要不要改 |
 | --- | --- | --- |
@@ -64,7 +64,6 @@ scipy
 PyYAML
 pyrealsense2
 ultralytics
-requests
 ```
 
 | 包 | 用在代码哪里 | 干什么 |
@@ -75,21 +74,19 @@ requests
 | `PyYAML` | `motion.py`、`vision.py`、`auto_calibration.py` | 读写 `settings.yaml`、读 `coco.yaml` |
 | `pyrealsense2` | `vision.py`、`auto_calibration.py` | 驱动 RealSense，取深度帧、彩色帧、内参、反投影 |
 | `ultralytics` | `vision.py` | 加载 `yolo26l-seg.pt` 做实例分割推理 |
-| `requests` | **代码里未引用**（三个 `.py` 与 SDK 都没有 `import requests`） | 疑似历史遗留，装上不影响 |
 
 本机实测环境（可直接参考）：`torch 2.7.0+cu128`、`ultralytics 8.4.42`、`opencv 4.6.0`、`numpy 1.26.4`，该模型能被正常加载并列出 80 类。
 
 安装命令（只需一次）：
 
 ```powershell
-cd D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2
+cd robotic_arm/barcode_scanner/vision
 pip install -r requirements.txt
 ```
 
 模型文件位置：必须放在代码同级的 `model\yolo\` 下，即
-`D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2\model\yolo\yolo26l-seg.pt`。
+`robotic_arm/barcode_scanner/vision\model\yolo\yolo26l-seg.pt`。
 代码用「`vision.py` 所在目录 + `model\yolo`」拼路径，与启动时的工作目录无关。
-注意外层还有一个同名空目录 `...\brainco_bci_rmrevo2\brainco_bci_rmrevo2\model\yolo\`，放模型别放错层。
 
 ### 3.3 配置文件准备
 
@@ -99,7 +96,7 @@ pip install -r requirements.txt
 | --- | --- | --- |
 | `HandSide` | `Right` | 灵巧手装在哪只手，只允许 `Left`/`Right`，`utils.py` 映射到设备号 126/127。填错会抛 `ValueError` |
 | `RoboticArmIP` | `192.168.1.18` | 机械臂 IP，SDK 内部连 8080 端口 |
-| `Model` | `YOLO-Seg` | **代码中未被任何文件读取**，纯标记，改了无效 |
+| `Model` | `yolo26l-seg.pt` | 视觉入口从 model/yolo/ 加载此文件 |
 | `ArmVelocity` | `10` | 运动速度百分比（SDK 规定 1~100），所有 `Movej/Movel` 都用它 |
 | `DetectClasses` | `['bottle', 'cup']` | 要识别的类名，必须是 `coco.yaml` 里存在的名字；`main.py` 要求**全部**类都拿到坐标才会往下走 |
 | `GrabBottleArmOrientation` | `[0.997, 1.507, -1.037]` | 抓瓶子时的末端姿态（rx,ry,rz，单位弧度），拼在位置后面组成 6 维位姿 |
@@ -120,7 +117,6 @@ pip install -r requirements.txt
 | `eye_hand_rotation_matrix` | 3×3 嵌套列表 | 相机相对末端的旋转矩阵，由标定脚本写入 |
 | `eye_hand_translation_vector` | `[[-0.08994, 0.04528, 0.01718]]` | 相机相对末端的平移（米），注：目前是 1×3 嵌套写法，`numpy` 赋值可自动压平，实测可用 |
 
-`coco.yaml`：标准 ultralytics COCO 配置（80 类 + `path/train/val/test/download`）。代码只读 `names` 这一段，用来把类名换算成类别 id（`bottle`=39、`cup`=41、`apple`=47），**不会触发 20GB 数据集下载**，`path/train/val` 这些键实际未使用。
 
 ## 4. 运行步骤
 
@@ -129,7 +125,7 @@ pip install -r requirements.txt
 `vision.py` 自带 `__main__`，可以不接机械臂先看相机和检测效果：
 
 ```powershell
-cd D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2
+cd robotic_arm/barcode_scanner/vision
 python vision.py
 ```
 
@@ -140,7 +136,7 @@ python vision.py
 `motion.py` 的 `__main__` 只建连接和开 Modbus，然后空转，**不会运动**：
 
 ```powershell
-cd D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2
+cd robotic_arm/barcode_scanner/vision
 python motion.py
 ```
 
@@ -149,7 +145,7 @@ python motion.py
 ### 4.3 正式运行（视觉 + 倒水）
 
 ```powershell
-cd D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2
+cd robotic_arm/barcode_scanner/vision
 python main.py
 ```
 
@@ -232,9 +228,8 @@ python main.py
 
 ### 6.5 settings.yaml 与 coco.yaml
 
-`settings.yaml` 的 21 个键见 3.3 表格，要点复述：几何类参数（位姿、偏移、姿态）单位**米和弧度**；速度是**百分比 1~100**；手指值是 **0~100**；`Model` 是死键；`GrabApple*`/`Apple*`/`CupMouthPositionBias`/`drink_water` 这一整套在当前入口下是死配置（`main.py` 不调用）。
+`settings.yaml` 的 21 个键见 3.3 表格，要点复述：几何类参数（位姿、偏移、姿态）单位**米和弧度**；速度是**百分比 1~100**；手指值是 **0~100**；`Model` 是模型文件名；`GrabApple*`/`Apple*`/`CupMouthPositionBias`/`drink_water` 这一整套在当前入口下是死配置（`main.py` 不调用）。
 
-`coco.yaml` 只贡献 `names`，`path/train/val/test/download` 均为 ultralytics 训练用，本子项目不训练、不下载。
 
 ## 7. 手眼标定流程（hand_eye_auto_calibration）
 
@@ -250,8 +245,8 @@ python main.py
 ### 7.2 一条命令跑完（step1 采图 + step2 求解 + 写回配置）
 
 ```powershell
-cd D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2
-python brainco_bci_rmrevo2\hand_eye_auto_calibration\auto_calibration.py
+cd robotic_arm/barcode_scanner/vision
+python vision\hand_eye_auto_calibration\auto_calibration.py
 ```
 
 与 `main.py` 不同，这个脚本内部全部用 `os.path.dirname(__file__)` 拼绝对路径（`sys.path.append` 也加到代码目录），所以从哪一层目录启动都行，但上面的写法最不容易出错。
@@ -287,13 +282,13 @@ python brainco_bci_rmrevo2\hand_eye_auto_calibration\auto_calibration.py
 `compute_matrix.py` **没有 `__main__`**，不能直接运行；`RobotToolPose.csv` 已经存在（4 行 × 80 列 = 20 个矩阵），说明这套数据是标定过的。想只重算不重拍，可以这样临时调用（不改任何文件）：
 
 ```powershell
-cd D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2\hand_eye_auto_calibration
-python -c "from compute_matrix import compute; compute(r'D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2\hand_eye_auto_calibration\images')"
+cd robotic_arm/barcode_scanner/vision\hand_eye_auto_calibration
+python -c "from compute_matrix import compute; compute(r'robotic_arm/barcode_scanner/vision\hand_eye_auto_calibration\images')"
 ```
 
 ### 7.4 标定结果填到哪里
 
-自动写入 `D:\text\2ndHandDemo\2ndHandDemo\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2\settings.yaml` 的 `eye_hand_rotation_matrix`（3×3）与 `eye_hand_translation_vector`。之后 `motion.convert_eyeinhand` 直接把这两个值当作"相机→末端"的变换使用。
+自动写入 `robotic_arm/barcode_scanner/vision\settings.yaml` 的 `eye_hand_rotation_matrix`（3×3）与 `eye_hand_translation_vector`。之后 `motion.convert_eyeinhand` 直接把这两个值当作"相机→末端"的变换使用。
 
 ### 7.5 验证与常见坑
 
@@ -316,7 +311,7 @@ python -c "from compute_matrix import compute; compute(r'D:\text\2ndHandDemo\2nd
 
 | 报错 | 原因 | 解决 |
 | --- | --- | --- |
-| `FileNotFoundError: ... 'brainco_bci_rmrevo2\settings.yaml'` | 跑的是**旧版本代码**（旧版硬编码了相对路径）；当前版本已改为按 `__file__` 定位 | 确认 `vision.py` 第 15 行是 `os.path.join(BASE_DIR, 'settings.yaml')`；若是旧代码，更新后再跑 |
+| `FileNotFoundError: ... 'vision\settings.yaml'` | 跑的是**旧版本代码**（旧版硬编码了相对路径）；当前版本已改为按 `__file__` 定位 | 确认 `vision.py` 第 15 行是 `os.path.join(BASE_DIR, 'settings.yaml')`；若是旧代码，更新后再跑 |
 | `FileNotFoundError` 指向 `...model\yolo\yolo26l-seg.pt` | 模型缺失或放错层（中间层也有个空的 `model\yolo`） | 放到代码目录的 `model\yolo\` 下，大小约 63.7 MB |
 | `ModuleNotFoundError: No module named 'pyrealsense2'` | 依赖未装 | `pip install -r requirements.txt`；RealSense 还需要 USB3 口 |
 | `RuntimeError: No device connected` / `IndexError: list index out of range`（`rs.context().devices[0]`） | 相机没插、被别的程序占用、或接了多台 | 只接一台相机，关掉 RealSense Viewer 等占用程序，换 USB3 口 |

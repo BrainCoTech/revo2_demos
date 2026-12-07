@@ -45,10 +45,10 @@ python -c "import yaml, requests; print('ok')"
 
 下面 4 项必须同时存在，缺一不可：
 
-1. `d:\text\2ndHandDemo\2ndHandDemo\water.py`
-2. `d:\text\2ndHandDemo\2ndHandDemo\motion.py`
-3. `d:\text\2ndHandDemo\2ndHandDemo\settings.yaml`（有 `water`、`water1`、`water2`、`water3` 四个键）
-4. `d:\text\2ndHandDemo\2ndHandDemo\robotic_arm_package\` 目录（官方 SDK，含 `libs\` 动态库，不要改）
+1. `robotic_arm/barcode_scanner\water.py`
+2. `robotic_arm/barcode_scanner\motion.py`
+3. `robotic_arm/barcode_scanner\settings.yaml`（有 `water`、`water1`、`water2`、`water3` 四个键）
+4. `robotic_arm/barcode_scanner\robotic_arm_package\` 目录（官方 SDK，含 `libs\` 动态库，不要改）
 
 小提示：`motion.py` 会按「自己所在目录」去找 `settings.yaml`，所以这两个文件必须放在同一个目录里。
 
@@ -57,7 +57,7 @@ python -c "import yaml, requests; print('ok')"
 1. 打开 PowerShell，进入代码目录：
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 ```
 
 2. 确认机械臂在线（可选，看能不能通）：
@@ -97,7 +97,7 @@ python water.py
 | `111` | 第 1 次：到达 `water` 位姿、手指全闭合之后 | 先看一眼机械臂是否夹稳了杯子，再按回车 |
 | `111` | 第 2 次：倾倒完成、停在 `water3` 位姿之后 | 确认姿势没问题，按回车让机械臂复位 |
 
-- 这 9 个字符的提示只是 `input("111")` 的提示文字，不是让你输入 `111`，直接按回车即可。
+- 这 9 个字符的提示只是 `input(...)` 的提示文字，不是让你输入 `111`，直接按回车即可。
 - 程序在等你按回车时会停住不动。想退出就 `Ctrl+C`，但机械臂会停在原地不会主动回位（详见第 9 节）。
 
 ## 5. 动作流程拆解
@@ -107,12 +107,12 @@ python water.py
 | 1 | `hand.loose_ball()` | 手指变成「只压拇指尖」的张开姿态 `[1, 100, 1, 1, 1, 1]` | 无位姿，只写手指寄存器 |
 | 2 | `hand.water()` | 移动到倒水起始位 | `water`，左臂 v=25 / 右臂 v=20 |
 | 3 | `hand.finger_water()` | 六指全部闭合 `[100, 100, 100, 100, 100, 100]`，表现为握紧 | 无位姿 |
-| 4 | `input("111")` | 停住等你按回车 | — |
+| 4 | `input(...)` | 停住等你按回车 | — |
 | 5 | `hand.water1()` | 移到 `water1`（y 从 -0.048 变为 -0.178，横向推进） | `water1`，v=25 / 20 |
 | 6 | `hand.water2()` | 移到 `water2`（z 升到 0.383，抬起来倾杯） | `water2`，v=25 / 20 |
 | 7 | `time.sleep(3)` | 停在 `water2` 保持 3 秒，模拟倒水 | — |
 | 8 | `hand.water3()` | 移到 `water3`（z 降到 0.040，放低） | `water3`，v=25 / 20 |
-| 9 | `input("111")` | 停住等你按回车 | — |
+| 9 | `input(...)` | 停住等你按回车 | — |
 | 10 | `hand.finger_water2()` | 手指变成 `[0, 100, 0, 0, 0, 0]`，只留拇指尖压住 | 无位姿 |
 | 11 | `hand.water()` | 回到 `water` 位姿，流程结束 | `water`，v=25 / 20 |
 
@@ -145,10 +145,10 @@ python water.py
 
 ## 7. 想改动作/调参数怎么办
 
-1. **改速度**：打开 `d:\text\2ndHandDemo\2ndHandDemo\motion.py`，找 `def water`、`def water1`、`def water2`、`def water3`，改里面的 `v=25`（左臂）或 `v=20`（右臂）。数值范围 1~100，越小越慢。
-2. **改位姿（手臂到哪）**：打开 `d:\text\2ndHandDemo\2ndHandDemo\settings.yaml`，改 `water`、`water1`、`water2`、`water3` 下面的 6 个数，顺序是 `[x, y, z, rx, ry, rz]`，位置单位米、姿态单位弧度。改完必须保持 6 行数字、缩进是两个空格加 `- `。
+1. **改速度**：打开 `robotic_arm/barcode_scanner\motion.py`，找 `def water`、`def water1`、`def water2`、`def water3`，改里面的 `v=25`（左臂）或 `v=20`（右臂）。数值范围 1~100，越小越慢。
+2. **改位姿（手臂到哪）**：打开 `robotic_arm/barcode_scanner\settings.yaml`，改 `water`、`water1`、`water2`、`water3` 下面的 6 个数，顺序是 `[x, y, z, rx, ry, rz]`，位置单位米、姿态单位弧度。改完必须保持 6 行数字、缩进是两个空格加 `- `。
 3. **改倒水停留时间**：在 `water.py` 里把 `time.sleep(3)` 的 `3` 改成想要的秒数。
-4. **删掉某个停等点**：把 `water.py` 里对应的 `input("111")` 整行删掉（或前面加 `#` 注释），流程就会一口气跑完。
+4. **删掉某个停等点**：把 `water.py` 里对应的 `input(...)` 整行删掉（或前面加 `#` 注释），流程就会一口气跑完。
 5. **加一个中间点**：先在 `settings.yaml` 加键（如 `water4`），再在 `motion.py` 顶部加 `water4 = settings_config['water4']`，再照抄一个 `def water4(self)` 方法，最后在 `water.py` 的 `water()` 里插入调用。
 6. 改完先用手扶住机械臂、单独跑一次确认方向，再放真水杯。
 
@@ -158,7 +158,7 @@ python water.py
 | --- | --- | --- |
 | `ModuleNotFoundError: No module named 'yaml'` | 没装依赖 | `pip install pyyaml requests` |
 | `ModuleNotFoundError: No module named 'requests'` | 同上 | 同上 |
-| `ModuleNotFoundError: No module named 'robotic_arm_package'` | 不在代码目录里运行 | 先 `cd d:\text\2ndHandDemo\2ndHandDemo` 再运行 |
+| `ModuleNotFoundError: No module named 'robotic_arm_package'` | 不在代码目录里运行 | 先 `cd robotic_arm/barcode_scanner` 再运行 |
 | `KeyError: 'water'` | `settings.yaml` 少了这个键 | 补上键与 6 个数字 |
 | `yaml.scanner.ScannerError` / 解析失败 | yaml 缩进或冒号写错 | 用两个空格缩进，`- ` 后面留空格 |
 | `FileNotFoundError: settings.yaml` | `motion.py` 旁边没有配置文件 | 把 `settings.yaml` 放到 `motion.py` 同目录 |

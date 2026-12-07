@@ -25,7 +25,7 @@
 
 ```text
 应用层（谁会动）
-  paper.py / saomiao.py / water.py / led.py / write.py / gesture.py / wrist_rotate.py
+  paper.py / scan_barcode.py / water.py / led.py / write.py / gesture.py / wrist_rotate.py
         │  只调用语义化方法名，如 hand.move_paper1()
         ▼
 控制层（怎么动）
@@ -74,7 +74,7 @@ robotic_arm.py:2215-2217  po1.position = Pos(*pose[:3]); po1.euler = Euler(*pose
 
 | | 主项目 | 视觉子项目 |
 | --- | --- | --- |
-| 根目录 | `2ndHandDemo\2ndHandDemo\` | `...\brainco_bci_rmrevo2\brainco_bci_rmrevo2\brainco_bci_rmrevo2\` |
+| 根目录 | `2ndHandDemo\2ndHandDemo\` | `...\vision\` |
 | 入口 | 6 个平级脚本，各有 `__main__` | `main.py`，一个无限循环 |
 | 控制层 | `motion.py`（ArmHand，双分支，60 个 def） | `motion.py`（ArmHand，单臂，10 个方法） |
 | 配置 | `settings.yaml`（37 键，246 行） | `settings.yaml`（含标定矩阵与抓取偏置） |
@@ -112,7 +112,7 @@ paper1Right:
 | 末端轨迹 | 严格直线 | 不确定，各轴同时插值 | 不确定，但终点位姿精确 |
 | 类比 | 让手沿尺子平移 | 让每个关节各自转到目标角 | 说"手放到这"，由它反解关节 |
 
-**为什么大多数用 Movel**：抓纸、倒水对中途路径敏感，直线接近才不会蹭桌沿。`paper/saomiao/water/led/write` 全部只用 `Movel_Cmd`，40 余处，一律 `r=0, trajectory_connect=0, block=True`。
+**为什么大多数用 Movel**：抓纸、倒水对中途路径敏感，直线接近才不会蹭桌沿。`paper/scan_barcode/water/led/write` 全部只用 `Movel_Cmd`，40 余处，一律 `r=0, trajectory_connect=0, block=True`。
 **什么时候用关节类**：`wrist_rotate.py:15` 用 `Joint_Step_Cmd(num=6, step=90, ...)`（robotic_arm.py:2613）单独转 6 号关节 ±90°，因为是关节增量动作，没有对应末端位姿可写；子项目 `motion.py:118` 用 `Movej_P_Cmd` 回观察位姿（大跨度，不在乎路径），`motion.py:134` 抓取前一小段才换回 `Movel_Cmd`。示范：**大范围移动用 Movej_P，精细接近用 Movel**。
 
 ### 2.3 灵巧手寄存器协议
@@ -184,7 +184,7 @@ motion.py 只有三块：模块级配置（1-53）、`class ArmHand`（54-420）
 | --- | --- | --- | --- | --- |
 | 手指 | `finger_control`、`loose_ball` | 72-109 | - | 唯一写寄存器的入口 |
 | 抓纸 | `move_paper1~4` | 112-134 | `ArmVelocity`=40 | 左臂分支全部指向 `MiddlePoseLeft` |
-| 扫描 | `saomiao2~4` | 136-152 | 左 25 / 右 30 | 左右位姿完全不同 |
+| 扫描 | `scan_barcode2~4` | 136-152 | 左 25 / 右 30 | 左右位姿完全不同 |
 | 倒水 | `water`、`water1~3` | 154-176 | 左 25 / 右 20 | 位姿共用，只差速度 |
 | LED | `led0`、`led2~5`、`led` | 178-212 | 25/30/20/10 | 各点速度不统一 |
 | 手势位姿 | `gesture1`、`gesture2` | 214-220 | 60 | **只有右臂分支** |
@@ -225,11 +225,11 @@ self.arm.Movel_Cmd(pose=MiddlePoseLeft, v=ArmVelocity, r=0, trajectory_connect=0
 模板固定为（motion.py:136-140）：
 
 ```python
-def saomiao2(self):
+def scan_barcode2(self):
     if self.hand_side == LeftHandSide:
-        self.arm.Movel_Cmd(pose=saomiaoLeft2, v=25, r=0, trajectory_connect=0, block=True)
+        self.arm.Movel_Cmd(pose=scan_barcodeLeft2, v=25, r=0, trajectory_connect=0, block=True)
     elif self.hand_side == RightHandSide:
-        self.arm.Movel_Cmd(pose=saomiaoRight2, v=30, r=0, trajectory_connect=0, block=True)
+        self.arm.Movel_Cmd(pose=scan_barcodeRight2, v=30, r=0, trajectory_connect=0, block=True)
 ```
 
 三个问题：① **`LeftHandSide` 是 yaml 里的字符串**（settings.yaml:1 `LeftHandSide: Left`），不是枚举，写错大小写整个分支永远不进入且不报错，方法静默返回 `None`；② **没有 `else`**，传入任何非 `Left`/`Right` 的值时 `__init__` 两个分支都不进，`self.arm` 根本不存在，后续调用抛 `AttributeError: 'ArmHand' object has no attribute 'arm'`，这是全项目最常见的报错；③ **重复度极高**，38 个位姿动作里 30 个是同一模板，只有 `pose=` 和 `v=` 两个实参不同，真正的差异只有两列（左位姿、右位姿）却被摊成 5 行 × 30 份。
@@ -264,7 +264,7 @@ def write(self):
 self.arm.Movel_Cmd(pose=write8, ...)   # → TypeError: 'NoneType' object is not subscriptable
 ```
 
-线上没炸，是因为 `write.py:146` 把 `hand.write8()` 注释掉了。这是埋着的雷。
+线上没炸，是因为 `write.py:146` 把 `hand.move_to_writing_waypoint(8)` 注释掉了。这是埋着的雷。
 
 #### 3.4.5 预设数值从哪来（276-420）
 
@@ -283,9 +283,9 @@ with open(SETTINGS_PATH, 'r', encoding='utf-8') as f:
 ArmVelocity = settings_config['ArmVelocity']                                              # 11 行
 ```
 
-三个后果：① **只在第一次 import 时读一次**，`motion.py` 进入 `sys.modules` 后，无论 import 多少次、跑多少层循环都不会重新读文件；② **改 yaml 后必须结束进程重跑**，这与第 5 章那些 `while True` 脚本（led/saomiao/gesture）叠加时特别容易出事——脚本在无限循环里，你会以为"改完就生效"，实际要等下次启动；③ **路径用 `__file__` 算绝对路径**（第 7 行），从任何工作目录 import 都读同目录 yaml，而场景脚本的 `load_settings` 走"相对当前工作目录探测 4 个候选路径"，两者可能读到不同文件（§5.1）。
+三个后果：① **只在第一次 import 时读一次**，`motion.py` 进入 `sys.modules` 后，无论 import 多少次、跑多少层循环都不会重新读文件；② **改 yaml 后必须结束进程重跑**，这与第 5 章那些 `while True` 脚本（led/scan_barcode/gesture）叠加时特别容易出事——脚本在无限循环里，你会以为"改完就生效"，实际要等下次启动；③ **路径用 `__file__` 算绝对路径**（第 7 行），从任何工作目录 import 都读同目录 yaml，而场景脚本的 `load_settings` 走"相对当前工作目录探测 4 个候选路径"，两者可能读到不同文件（§5.1）。
 
-**键与方法的对应关系**是一对一直译的，例如 `saomiaoLeft2 = settings_config['saomiao2']`（37 行）——**变量名比键名多了 Left**，因为 yaml 里左臂键无后缀、右臂键有 R 后缀（`saomiaoR2`），`saomiaoLeft3/4` 同理（38-39 行）。这是历史包袱，别当成拼写错误。
+**键与方法的对应关系**是一对一直译的，例如 `scan_barcodeLeft2 = settings_config['scan_barcode2']`（37 行）——**变量名比键名多了 Left**，因为 yaml 里左臂键无后缀、右臂键有 R 后缀（`scan_barcodeR2`），`scan_barcodeLeft3/4` 同理（38-39 行）。这是历史包袱，别当成拼写错误。
 
 ### 4.2 当前 37 个键的分组
 
@@ -298,7 +298,7 @@ ArmVelocity = settings_config['ArmVelocity']                                    
 | 全局速度 | `ArmVelocity`=40 | 抓纸与写字 |
 | 左臂公共位姿 | `MiddlePoseLeft` | `move_paper1~4` 左臂分支（112-134） |
 | 抓纸 | `paper1Right`~`paper4Right` | `move_paper1~4` |
-| 扫描 | `saomiao2~4`、`saomiaoR2~R4` | `saomiao2~4` |
+| 扫描 | `scan_barcode2~4`、`scan_barcodeR2~R4` | `scan_barcode2~4` |
 | 手势位姿 | `gesture1`、`gesture2` | `gesture1/2`（仅右臂） |
 | 倒水 | `water`、`water1~3` | `water`、`water1~3` |
 | LED | `led`、`led0`、`led2~led5` | `led`、`led0`、`led2~led5` |
@@ -308,13 +308,13 @@ ArmVelocity = settings_config['ArmVelocity']                                    
 
 - **import 时**：不炸。`settings_config['write8']` 取到 `None`，赋值成功（motion.py:53）。
 - **如果直接删掉这一行**：炸在 import，`KeyError: 'write8'`，motion.py 整个不可用，所有脚本都起不来。所以"清理无用配置"在这里不能随手做。
-- **调用 `write8()` 时**：炸在 `Movel_Cmd` 内部 `pose[:3]`（robotic_arm.py:2216），`TypeError: 'NoneType' object is not subscriptable`。
+- **调用 `move_to_writing_waypoint(8)` 时**：炸在 `Movel_Cmd` 内部 `pose[:3]`（robotic_arm.py:2216），`TypeError: 'NoneType' object is not subscriptable`。
 
 当前唯一调用点 `write.py:146` 被注释，因此是"代码可达、路径不可达"的休眠缺陷。
 
 ### 4.4 `settings.yaml.bak` 的来历
 
-`settings.yaml.bak` 是 369 行、55 键的**旧版本快照**，比现在大得多：`ArmVelocity: 20`（现为 40）、`ArmVelocityFire`、`InitialPoseLeft`、`ENDPoseLeft`、`MiddlePoseRight`/`NextPoseRight`/`ThenPoseRight`/`Then1PoseRight`/`Then2PoseRight`/`EndPoseRight`（整套连续动作序列）、`dumbbell1~3Right`、`grapes1~5`/`grapes55`、`xuan`、`led1`/`led6`、`saomiao1/5/6`、`saomiao35`/`saomiaoR35`。
+`settings.yaml.bak` 是 369 行、55 键的**旧版本快照**，比现在大得多：`ArmVelocity: 20`（现为 40）、`ArmVelocityFire`、`InitialPoseLeft`、`ENDPoseLeft`、`MiddlePoseRight`/`NextPoseRight`/`ThenPoseRight`/`Then1PoseRight`/`Then2PoseRight`/`EndPoseRight`（整套连续动作序列）、`dumbbell1~3Right`、`grapes1~5`/`grapes55`、`xuan`、`led1`/`led6`、`scan_barcode1/5/6`、`scan_barcode35`/`scan_barcodeR35`。
 
 它能反推三件事：项目曾有"举哑铃""拿葡萄""连续序列"场景，脚本删了配置留了备份；现在的 37 键是减法结果，`MiddlePoseRight` 等键已消失，抄旧代码会立刻 `KeyError`；备份靠**手工另存**维护，内容与 git 历史无关，不可依赖。
 
@@ -322,7 +322,7 @@ ArmVelocity = settings_config['ArmVelocity']                                    
 
 ### 5.1 公共骨架（五份逐字重复）
 
-`saomiao/water/led/write/gesture` 共用同一段约 100 行样板（saomiao.py:17-98、water.py:17-99、led.py:17-99、write.py:17-99、gesture.py:17-98）：
+`scan_barcode/water/led/write/gesture` 共用同一段约 100 行样板（scan_barcode.py:17-98、water.py:17-99、led.py:17-99、write.py:17-99、gesture.py:17-98）：
 
 ```text
 Robot.__init__
@@ -332,7 +332,7 @@ Robot.__init__
   └─ robot_init()             arm_type=='left' → ArmHand('Left')，否则 → ArmHand('Right')
 ```
 
-**三个隐蔽缺陷**：① **两套配置读取并存**，`load_settings` 读"当前工作目录下的 settings.yaml"（saomiao.py:20-25 的候选列表），`motion.py:7` 读"motion.py 同目录下的 settings.yaml"，只要有人拷一份 yaml 出来调试，就会"检测用新地址、运动用旧位姿"；② **探测端口与 SDK 端口不同**，`test_arm_connection` 打 HTTP 80（saomiao.py:47），SDK 连 TCP 8080（robotic_arm.py:6091），Web 服务没起但 API 通则 `detect_arm_type` 返回 `None`；③ **`None` 落到右臂**，`robot_init` 是 `if self.arm_type == 'left': ... else: ...`（saomiao.py:87-98），检测失败时去初始化右臂而 `self.arm_type` 仍是 `None`，water/led 里 `hand = left if arm_type=='left' else right`（water.py:103）能取到右臂，但日志打印 `执行None臂倒水动作`——这种"能跑但日志诡异"的状态最难排查。
+**三个隐蔽缺陷**：① **两套配置读取并存**，`load_settings` 读"当前工作目录下的 settings.yaml"（scan_barcode.py:20-25 的候选列表），`motion.py:7` 读"motion.py 同目录下的 settings.yaml"，只要有人拷一份 yaml 出来调试，就会"检测用新地址、运动用旧位姿"；② **探测端口与 SDK 端口不同**，`test_arm_connection` 打 HTTP 80（scan_barcode.py:47），SDK 连 TCP 8080（robotic_arm.py:6091），Web 服务没起但 API 通则 `detect_arm_type` 返回 `None`；③ **`None` 落到右臂**，`robot_init` 是 `if self.arm_type == 'left': ... else: ...`（scan_barcode.py:87-98），检测失败时去初始化右臂而 `self.arm_type` 仍是 `None`，water/led 里 `hand = left if arm_type=='left' else right`（water.py:103）能取到右臂，但日志打印 `执行None臂倒水动作`——这种"能跑但日志诡异"的状态最难排查。
 
 ### 5.2 paper.py：固定右臂，最短链路
 
@@ -352,27 +352,27 @@ __main__(24-26)
 
 特有写法：唯一**不检测臂型**的脚本（paper.py:10-11 只有一行）；`self.left_arm_hand = None`（paper.py:6）声明了从未使用，是为对称写的占位；两个 `input()` 文案一样（16、18 行），实际含义是"到预抓取位按回车"和"抓到了按回车"，靠上下文区分；`loose_ball` 左右分支数值完全一样（motion.py:105、108 都是 `[1,100,1,1,1,1]`），是"为分支而分支"的最小样本。
 
-### 5.3 saomiao.py：没有线程，只有无限循环 + 节拍
+### 5.3 scan_barcode.py：没有线程，只有无限循环 + 节拍
 
 代码里**没有任何 threading**，两个方法都是纯 `while True` 死循环加 `sleep`：
 
 ```python
 while True:
-    self.left_arm_hand.saomiao2(); self.left_arm_hand.finger_saomiao1()
+    self.left_arm_hand.scan_barcode2(); self.left_arm_hand.finger_scan_barcode1()
     time.sleep(3)                      # 在点位 2 停留 3 秒
-    self.left_arm_hand.finger_saomiao()
+    self.left_arm_hand.finger_scan_barcode()
     time.sleep(1)                      # 捏一下再松开
-    self.left_arm_hand.saomiao3()      # 走到点位 3
+    self.left_arm_hand.scan_barcode3()      # 走到点位 3
 ```
 
 ```text
 __main__(157-159) → Robot() → detect_arm_type() → robot_init()
-  └─ saomiao()(100-106) 按 arm_type 分发
-       ├─ saomiao_left()(108-130)   loose_ball → input → finger_saomiao → input → 循环
-       └─ saomiao_right()(132-154)  与左臂逐行相同，只是对象换成 right
+  └─ scan_barcode()(100-106) 按 arm_type 分发
+       ├─ scan_barcode_left()(108-130)   loose_ball → input → finger_scan_barcode → input → 循环
+       └─ scan_barcode_right()(132-154)  与左臂逐行相同，只是对象换成 right
 ```
 
-特有写法：两个 `saomiao_*` 方法体 22 行里 22 行重复（108-130 与 132-154），只差 `left_arm_hand`/`right_arm_hand`；节奏靠 `sleep(3)`（停留）+ `sleep(1)`（手指开合）硬编码，改节奏必须改代码；没有退出条件，`Ctrl+C` 是唯一出口，中途退出时手指可能停在"捏住"状态，所以下次启动第一件事是 `loose_ball()`（109、133 行）——这是作者有意的复位设计。
+特有写法：两个 `scan_barcode_*` 方法体 22 行里 22 行重复（108-130 与 132-154），只差 `left_arm_hand`/`right_arm_hand`；节奏靠 `sleep(3)`（停留）+ `sleep(1)`（手指开合）硬编码，改节奏必须改代码；没有退出条件，`Ctrl+C` 是唯一出口，中途退出时手指可能停在"捏住"状态，所以下次启动第一件事是 `loose_ball()`（109、133 行）——这是作者有意的复位设计。
 
 ### 5.4 water.py / led.py：把节奏写在调用顺序里
 
@@ -380,9 +380,9 @@ __main__(157-159) → Robot() → detect_arm_type() → robot_init()
 
 ```text
 loose_ball → water → finger_water        # 松手、到杯子上方、张开手指
-input("111")                             # 人工确认对准
+input(...)                             # 人工确认对准
 water1 → water2 → sleep(3)               # 下降、倾倒并保持 3 秒
-water3 → input("111") → finger_water2     # 抬起、确认、换出水手势
+water3 → input(...) → finger_water2     # 抬起、确认、换出水手势
 water → (结束)                           # 回到起点
 ```
 
@@ -395,7 +395,7 @@ water → (结束)                           # 回到起点
 主流程共 **11 处 `input()`**（110、113、116、121、123、126、129、131、134、137、139 行），另有三处被注释（143、145、147）。这正是示教式流程的特征：每个关键姿态都要人眼看一眼再放行。
 
 ```text
-finger_led1 → input("111")            # 松开手指准备
+finger_led1 → input(...)            # 松开手指准备
 finger_pen → input("222")             # 调整握笔
 finger_pen1 → input("333")            # 握笔收紧
 write → write1 → input → write2 → input → write    # 第一笔后回基准点
@@ -425,7 +425,7 @@ gesture()(100-104) 按臂型分发
 | 脚本 | 行数 | 臂选择 | 是否循环 | 速度来源 | 人工交互 | 独有写法 | 可作模板 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | paper.py | 26 | 硬编码 `ArmHand('Right')` | 否 | `ArmVelocity`=40 | 2 个 input | 最短链路、无检测 | 单臂单流程 |
-| saomiao.py | 159 | HTTP 探测 + 分发 | 是（内嵌节拍） | 左 25 / 右 30 | 2 个 input | 左右方法体全重复 | 循环巡检 |
+| scan_barcode.py | 159 | HTTP 探测 + 分发 | 是（内嵌节拍） | 左 25 / 右 30 | 2 个 input | 左右方法体全重复 | 循环巡检 |
 | water.py | 124 | HTTP 探测 + 分发 | 否 | 左 25 / 右 20 | 2 个 input | `hand is None` 防御检查 | 有状态动作 |
 | led.py | 130 | HTTP 探测 + 分发 | 是（主循环 + sleep） | 25/30/20/10 | 0 | 用 sleep 表达展示节奏 | 周期演示 |
 | write.py | 152 | HTTP 探测 + 分发 | 否 | `ArmVelocity`=40 | 11 个 input | 多点位串联 + 回基准点 | 示教点位 |
@@ -444,7 +444,7 @@ gesture()(100-104) 按臂型分发
 56-58  1280×720@30，depth=z16，color=bgr8
 61-63  pipeline.start；rs.align(rs.stream.color)  ← 把深度图对齐到彩色图
 66-70  取 depth_scale 与深度内参（这两行取到的值后面未使用）
-73-75  YOLO('brainco_bci_rmrevo2\model\yolo\yolo26l-seg.pt')，模型名硬编码
+73-75  YOLO('vision\model\yolo\yolo26l-seg.pt')，模型名硬编码
 79-80  threading.Thread(target=image_stream).start()
 ```
 
@@ -530,7 +530,7 @@ while True(49-55):
 | 速度 | 散落字面量 + `ArmVelocity`(40) | 统一 `self.velocity`（94 行，yaml 里是 10） |
 | 手指控制 | 校验长度/范围，`sleep(0.1)` | 不校验，`sleep(0.5)`（109 行），打日志 |
 | 方法数 | 60 个 def（56 个唯一名） | 10 个方法 |
-| 配置路径 | `os.path.dirname(os.path.abspath(__file__))` 绝对定位（7 行） | 原为硬编码 `'brainco_bci_rmrevo2\\settings.yaml'`，已改为同样的 `BASE_DIR` 绝对定位 |
+| 配置路径 | `os.path.dirname(os.path.abspath(__file__))` 绝对定位（7 行） | 原为硬编码 `'vision\\settings.yaml'`，已改为同样的 `BASE_DIR` 绝对定位 |
 | 额外依赖 | 仅 yaml + SDK | numpy、scipy、`utils.get_device_id` |
 
 **结论**：两份 motion.py 只有"写 1070 寄存器"这件事共通，其余全是两套逻辑，别互相搬代码。
@@ -666,7 +666,7 @@ def finger_demo(self):
 
 ## 10. 调试方法论
 
-命令均为 PowerShell，工作目录假定 `D:\text\2ndHandDemo\2ndHandDemo`。
+命令均为 PowerShell，工作目录假定 `robotic_arm/barcode_scanner`。
 
 | 现象 | 先查哪一层 | 验证命令 / 动作 |
 | --- | --- | --- |
@@ -676,7 +676,7 @@ def finger_demo(self):
 | `ArmHand('Left')` 正常但左手没反应 | 协议层 | 打印 `self.device`，主项目恒为 127（motion.py:57），而 utils.py 规定 Left=126 |
 | 调用正常但不动 | SDK 返回码 | SDK 每个方法都返回 `tag`（0 成功），motion.py 全部丢弃。临时 `print(self.arm.Movel_Cmd(...))` 看错误码 |
 | yaml 改了没生效 | 配置层 | 确认进程重启；新进程 `python -c "import motion; print(motion.ArmVelocity)"` |
-| `KeyError: 'xxx'` | 配置层 | 键名拼写；注意左臂键无后缀、右臂键带 R（`saomiao2` vs `saomiaoR2`） |
+| `KeyError: 'xxx'` | 配置层 | 键名拼写；注意左臂键无后缀、右臂键带 R（`scan_barcode2` vs `scan_barcodeR2`） |
 | 位姿为 `None` | 配置层 | `python -c "import yaml;d=yaml.safe_load(open('settings.yaml',encoding='utf-8'));print([k for k,v in d.items() if v is None])"`，当前应输出 `['write8']` |
 | 右臂调了动作但不动 | 分支层 | 看该方法有没有 `elif self.hand_side == RightHandSide`；`write*`、`gesture1/2` 没有 |
 | 视觉一直卡住不出结果 | 视觉层 | 看 main.py:34 的类别门槛：`DetectClasses`（settings.yaml:6）有几个类别就要识别到几个 |
@@ -695,7 +695,7 @@ P0 = 会导致静默错误或安全事故，P1 = 已存在缺陷，P2 = 可维�
 | 1 | 无自动急停/碰撞保护 | 全部 `Movel_Cmd` 调用点 | 一条错误位姿直接撞台面，软件无兜底 | 封装 `safe_movel()`：下发前 `Get_Current_Arm_State` 校验 z 下限与关节范围 | P0 |
 | 2 | `write*` 缺右臂分支 | motion.py:223-274 | 右臂场景静默不动作，最难排查 | 补 `elif`，或抽 `_movel_single(pose)` 统一处理 | P0 |
 | 3 | `self.device` 硬编码 127 | motion.py:57、66 | 左臂灵巧手从站地址应为 126（utils.py:1-4） | 按 `hand_side` 查表 | P0 |
-| 4 | `write8` 配置为空 | settings.yaml:244-245 | 调用 `write8()` 立即 `TypeError` | 删键同时删方法，或补真实位姿，两者必须同步 | P0 |
+| 4 | `write8` 配置为空 | settings.yaml:244-245 | 调用 `move_to_writing_waypoint(8)` 立即 `TypeError` | 删键同时删方法，或补真实位姿，两者必须同步 | P0 |
 | 5 | 无异常处理 | 全部场景脚本 | 机械臂报错后脚本继续 `input()`，人以为已到位 | 检查 `Movel_Cmd` 返回值，非 0 打印并中止 | P1 |
 | 6 | `write2/3/4` 重复定义 | motion.py:231 与 260；235 与 264；239 与 268 与 272 | 改前一份不生效 | 删除 231-242、268-270 重复块 | P1 |
 | 7 | 两份 SDK 副本 | `2ndHandDemo\robotic_arm_package` 与子项目同名目录 | 升级只改一处则行为分裂 | 合并为一份，用 `sys.path` 或做成可安装包 | P1 |
@@ -743,4 +743,4 @@ P0 = 会导致静默错误或安全事故，P1 = 已存在缺陷，P2 = 可维�
 **提示**：三处同时改——settings.yaml:6 的 `DetectClasses` 加 `'apple'`；main.py:53 把 `pour_water()` 换成 `eat_apple()`；确认 coco.yaml:47 的 `apple` 能被 vision.py:44 的 `classes_id` 反查命中。标定前先确认 jpg 数、poses.txt 行数、RobotToolPose.csv 列数三者一致（§8.4）。
 **验收**：稳定识别苹果并输出基座坐标；`calculate_obj_hand` 的类别门槛可过；标定前后矩阵变化可解释；能说清"改类别后是否必须重新标定及原因"。
 
-> 配套文档：操作手册见 [操作手册/README.md](操作手册/README.md)，架构概览见 [项目概览.md](项目概览.md)。
+> 配套文档：操作手册见 [operator-guide/README.md](operator-guide/README.md)，架构概览见 [overview.md](overview.md)。

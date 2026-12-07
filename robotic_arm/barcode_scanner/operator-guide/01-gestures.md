@@ -37,7 +37,7 @@ ping 192.168.1.19
 
 ### 2.3 文件准备
 
-以下文件必须放在同一目录 `d:\text\2ndHandDemo\2ndHandDemo` 下：
+以下文件必须放在同一目录 `robotic_arm/barcode_scanner` 下：
 
 | 文件 | 作用 |
 | --- | --- |
@@ -51,7 +51,7 @@ ping 192.168.1.19
 1. 打开 PowerShell，进入代码目录：
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 ```
 
 2. 启动脚本：
@@ -212,8 +212,8 @@ gesture1:
 | `最终确定的机械臂类型: None` | 同上，检测失败返回 `None` | 恢复网络后重跑；出现这行后面一定出错，不要继续操作 |
 | `AttributeError: 'NoneType' object has no attribute 'finger_reset'` | 两条 IP 都不通，`robot_init()` 初始化失败，`left_arm_hand` / `right_arm_hand` 还是 `None` | 检查网线、IP、机械臂电源后重启脚本 |
 | `左臂初始化失败: ...` 或 `右臂初始化失败: ...` | 网络通了但 SDK 建连失败（控制器忙、端口被占用、机械臂未使能） | 关掉其他正在运行的演示脚本，重新上电机械臂后重试 |
-| `成功加载配置文件: ...` 没有出现，而是 `未找到配置文件，使用默认设置` | 当前工作目录里找不到 `settings.yaml` | 先 `cd d:\text\2ndHandDemo\2ndHandDemo` 再运行 |
-| `FileNotFoundError: ... settings.yaml`（在 `import motion` 时抛出） | `motion.py` 按自身位置读 `settings.yaml`，文件被删或改名 | 恢复 `d:\text\2ndHandDemo\2ndHandDemo\settings.yaml`（可用同目录的 `settings.yaml.bak`） |
+| `成功加载配置文件: ...` 没有出现，而是 `未找到配置文件，使用默认设置` | 当前工作目录里找不到 `settings.yaml` | 先 `cd robotic_arm/barcode_scanner` 再运行 |
+| `FileNotFoundError: ... settings.yaml`（在 `import motion` 时抛出） | `motion.py` 按自身位置读 `settings.yaml`，文件被删或改名 | 恢复 `robotic_arm/barcode_scanner\settings.yaml`（可用同目录的 `settings.yaml.bak`） |
 | `ModuleNotFoundError: No module named 'yaml'` | 没装 pyyaml | `python -m pip install pyyaml` |
 | `ModuleNotFoundError: No module named 'requests'` | 没装 requests | `python -m pip install requests` |
 | `OSError: [WinError 126] 找不到指定的模块` | SDK 动态库加载失败 | 确认 `robotic_arm_package\libs\win_64\RM_Base.dll` 存在；用 64 位 Python |

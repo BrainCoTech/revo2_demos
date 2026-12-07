@@ -7,7 +7,7 @@
 文件位置：
 
 ```text
-d:\text\2ndHandDemo\2ndHandDemo\settings.yaml
+robotic_arm/barcode_scanner\settings.yaml
 ```
 
 实测规模：246 行，37 个顶层键。其中 5 个是环境/网络/速度设置，32 个是位姿。37 个键里有 36 个已填值，只有 `write8` 是空值。
@@ -68,12 +68,12 @@ settings.yaml → motion.py 顶部全局变量 → ArmHand 的各个方法 → M
 | `paper2Right` | `paper2Right` | `move_paper2`（右臂） | 有 |
 | `paper3Right` | `paper3Right` | `move_paper3`（右臂） | 有 |
 | `paper4Right` | `paper4Right` | `move_paper4`（右臂） | 有 |
-| `saomiao2` | `saomiaoLeft2` | `saomiao2`（左臂） | 有 |
-| `saomiao3` | `saomiaoLeft3` | `saomiao3`（左臂） | 有 |
-| `saomiao4` | `saomiaoLeft4` | `saomiao4`（左臂） | 有 |
-| `saomiaoR2` | `saomiaoRight2` | `saomiao2`（右臂） | 有 |
-| `saomiaoR3` | `saomiaoRight3` | `saomiao3`（右臂） | 有 |
-| `saomiaoR4` | `saomiaoRight4` | `saomiao4`（右臂） | 有 |
+| `scan_barcode2` | `scan_barcodeLeft2` | `scan_barcode2`（左臂） | 有 |
+| `scan_barcode3` | `scan_barcodeLeft3` | `scan_barcode3`（左臂） | 有 |
+| `scan_barcode4` | `scan_barcodeLeft4` | `scan_barcode4`（左臂） | 有 |
+| `scan_barcodeR2` | `scan_barcodeRight2` | `scan_barcode2`（右臂） | 有 |
+| `scan_barcodeR3` | `scan_barcodeRight3` | `scan_barcode3`（右臂） | 有 |
+| `scan_barcodeR4` | `scan_barcodeRight4` | `scan_barcode4`（右臂） | 有 |
 | `gesture1` | `gesture1` | `gesture1`（仅右臂） | 有 |
 | `gesture2` | `gesture2` | `gesture2`（仅右臂） | 有 |
 | `water` | `water` | `water`（左右都读） | 有 |
@@ -98,7 +98,7 @@ settings.yaml → motion.py 顶部全局变量 → ArmHand 的各个方法 → M
 
 两个容易误会的点：
 
-- `saomiao2` / `saomiaoR2` 这一组的键名带 `R` 表示右臂，但代码里的变量名是 `saomiaoLeft2` / `saomiaoRight2`。改 yaml 时认键名，不要认变量名。
+- `scan_barcode2` / `scan_barcodeR2` 这一组的键名带 `R` 表示右臂，但代码里的变量名是 `scan_barcodeLeft2` / `scan_barcodeRight2`。改 yaml 时认键名，不要认变量名。
 - 文件里**没有** `led1` 键，`motion.py` 也没有 `led1` 方法（`led1` 只存在于旧备份里）。写代码时不要引用。
 
 ## 4. 位姿 6 个数是什么意思
@@ -137,7 +137,7 @@ paper1Right:
 1. 先复制一份备份（避免改坏无法回退）：
 
 ```powershell
-Copy-Item "d:\text\2ndHandDemo\2ndHandDemo\settings.yaml" "d:\text\2ndHandDemo\2ndHandDemo\settings.yaml.mybak"
+Copy-Item "robotic_arm/barcode_scanner\settings.yaml" "robotic_arm/barcode_scanner\settings.yaml.mybak"
 ```
 
 2. 用文本编辑器（VS Code、Notepad++ 都行，不要用 Word）打开 `settings.yaml`，找到目标键。
@@ -192,7 +192,7 @@ write8:
 ### 6.1 一条命令验证 yaml 能被正确解析
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 python -c "import yaml; d=yaml.safe_load(open('settings.yaml',encoding='utf-8')); print('键数量=',len(d)); print('空值键=',[k for k,v in d.items() if v is None]); print('项数不是6的键=',[k for k,v in d.items() if isinstance(v,list) and len(v)!=6])"
 ```
 
@@ -209,7 +209,7 @@ python -c "import yaml; d=yaml.safe_load(open('settings.yaml',encoding='utf-8'))
 ### 6.2 再确认代码能读到全部键
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 python -c "import motion; print('配置读取正常，ArmVelocity =', motion.ArmVelocity)"
 ```
 
@@ -220,7 +220,7 @@ python -c "import motion; print('配置读取正常，ArmVelocity =', motion.Arm
 同目录下的备份文件：
 
 ```text
-d:\text\2ndHandDemo\2ndHandDemo\settings.yaml.bak
+robotic_arm/barcode_scanner\settings.yaml.bak
 ```
 
 实测：369 行、55 个键。它是配置被裁剪之前的旧版本。
@@ -229,7 +229,7 @@ d:\text\2ndHandDemo\2ndHandDemo\settings.yaml.bak
 
 | 对比项 | 情况 |
 | --- | --- |
-| 备份里有、现在没有 | 27 个：`ArmVelocityFire`、`InitialPoseLeft`、`ENDPoseLeft`、`MiddlePoseRight`、`NextPoseRight`、`ThenPoseRight`、`Then1PoseRight`、`Then2PoseRight`、`EndPoseRight`、`dumbbell1Right`～`dumbbell3Right`、`saomiao1`、`saomiao5`、`saomiao6`、`saomiaoR1`、`saomiao35`、`saomiaoR35`、`xuan`、`led1`、`led6`、`grapes1`～`grapes5`、`grapes55` |
+| 备份里有、现在没有 | 27 个：`ArmVelocityFire`、`InitialPoseLeft`、`ENDPoseLeft`、`MiddlePoseRight`、`NextPoseRight`、`ThenPoseRight`、`Then1PoseRight`、`Then2PoseRight`、`EndPoseRight`、`dumbbell1Right`～`dumbbell3Right`、`scan_barcode1`、`scan_barcode5`、`scan_barcode6`、`scan_barcodeR1`、`scan_barcode35`、`scan_barcodeR35`、`xuan`、`led1`、`led6`、`grapes1`～`grapes5`、`grapes55` |
 | 现在有、备份里没有 | 9 个：`write`、`write1`～`write8` |
 | 共同保留 | 28 个基础与常用位姿键 |
 
@@ -238,7 +238,7 @@ d:\text\2ndHandDemo\2ndHandDemo\settings.yaml.bak
 什么时候可以删：
 
 1. 确认 `settings.yaml` 已能通过第 6 节的两条自检。
-2. 确认 `paper.py`、`saomiao.py`、`water.py`、`led.py`、`gesture.py` 五个脚本都能正常启动并完成动作。
+2. 确认 `paper.py`、`scan_barcode.py`、`water.py`、`led.py`、`gesture.py` 五个脚本都能正常启动并完成动作。
 3. 确认以后不再需要从旧配置里捞那些扫描/哑铃/葡萄的老点位。
 
 三条都满足后，`settings.yaml.bak` 可以删。只要有一条不确定，就先留着——它只有 3.5 KB，不占地方。
@@ -251,7 +251,7 @@ d:\text\2ndHandDemo\2ndHandDemo\settings.yaml.bak
 | 启动报 `KeyError: 'xxx'` | 键名拼错或被删了 | 对照第 3 节的表，逐字核对拼写（含大小写） |
 | 动作时报 `TypeError: 'NoneType' object is not subscriptable` | 某个位姿键是空值（目前就是 `write8`） | 给该键补满 6 个数字 |
 | 动作时报类型错误或位置离谱 | 数字被写成字符串（带引号） | 去掉引号，`"-0.548"` 改成 `-0.548` |
-| 右臂动作去了奇怪的位置 | 键名大小写或 `R` 位置写错，如 `saomiao2` 写成 `saomiaoR2` | 左臂用 `saomiao2`，右臂用 `saomiaoR2` |
+| 右臂动作去了奇怪的位置 | 键名大小写或 `R` 位置写错，如 `scan_barcode2` 写成 `scan_barcodeR2` | 左臂用 `scan_barcode2`，右臂用 `scan_barcodeR2` |
 | 改了速度但动作还是原来的快慢 | 该动作的速度在 `motion.py` 里写死，不读 `ArmVelocity` | 只有 `move_paper*` 和 `write*` 受 `ArmVelocity` 影响 |
 | 左臂完全没反应 | `LeftHandSide` 的值被改过，或调用时传了 `'left'` | 保持 `Left`，调用用 `ArmHand('Left')` |
 | 程序能跑但机械臂不动 | IP 不对或网络不通 | 用 `ping 192.168.1.18` 逐台确认 |

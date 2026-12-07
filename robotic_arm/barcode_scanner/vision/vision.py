@@ -46,6 +46,9 @@ class Eye:
         self.classes = DetectClasses
         self.classes_id = [k for k, v in DetectClassesPairs.items() if v in DetectClasses]
 
+        if not self.classes or len(self.classes_id) != len(self.classes):
+            raise ValueError("DetectClasses must contain unique names from coco.yaml")
+
         # ===== Configure RealSense =====
         self.pipeline = rs.pipeline()
         config = rs.config()
@@ -73,8 +76,8 @@ class Eye:
         depth_intrinsics = depth_stream.as_video_stream_profile().get_intrinsics()
 
         # Load YOLO-Seg Model
-        model_name = 'yolo26l-seg'
-        self.yolo_model = YOLO(os.path.join(BASE_DIR, 'model', 'yolo', f'{model_name}.pt'))
+        model_name = settings_config['Model']
+        self.yolo_model = YOLO(os.path.join(BASE_DIR, 'model', 'yolo', model_name))
         logger.info(f"Model {model_name} Loaded")
 
         logger.info(f"Eye Initialization Success")

@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import time
 
@@ -15,28 +16,9 @@ class Robot:
         self.robot_init()
     
     def load_settings(self):
-        """加载配置文件"""
-        try:
-            possible_paths = [
-                '2ndHandDemo/2ndHandDemo/settings.yaml',
-                './settings.yaml',
-                '../settings.yaml',
-                'settings.yaml'
-            ]
-            
-            for path in possible_paths:
-                if os.path.exists(path):
-                    with open(path, 'r', encoding='utf-8') as file:
-                        settings = yaml.safe_load(file)
-                        print(f"成功加载配置文件: {path}")
-                        return settings
-            
-            print("未找到配置文件，使用默认设置")
-            return {}
-        except Exception as e:
-            print(f"加载配置文件失败: {e}")
-            return {}
-    
+        with Path(__file__).with_name("settings.yaml").open(encoding="utf-8") as config:
+            return yaml.safe_load(config)
+
     def test_arm_connection(self, ip_address):
         """
         测试与机械臂的连接
@@ -82,6 +64,8 @@ class Robot:
         """初始化机械臂"""
         # 检测机械臂类型
         self.arm_type = self.detect_arm_type()
+        if self.arm_type not in ("left", "right"):
+            raise ConnectionError("Neither configured arm responded")
         print(f"最终确定的机械臂类型: {self.arm_type}")
         
         # 根据检测到的类型初始化相应的机械臂
@@ -91,12 +75,14 @@ class Robot:
                 print("左臂初始化完成")
             except Exception as e:
                 print(f"左臂初始化失败: {e}")
+                raise
         else:
             try:
                 self.right_arm_hand = ArmHand('Right')
                 print("右臂初始化完成")
             except Exception as e:
                 print(f"右臂初始化失败: {e}")
+                raise
     
     def led(self):
         """根据机械臂类型自动执行相应的LED控制"""

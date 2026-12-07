@@ -39,23 +39,15 @@ water1 = settings_config['water1']
 water2 = settings_config['water2']
 water3 = settings_config['water3']
 
-saomiaoLeft2 = settings_config['saomiao2']
-saomiaoLeft3 = settings_config['saomiao3']
-saomiaoLeft4 = settings_config['saomiao4']
+scan_barcodeLeft2 = settings_config['scan_barcode2']
+scan_barcodeLeft3 = settings_config['scan_barcode3']
+scan_barcodeLeft4 = settings_config['scan_barcode4']
 
-saomiaoRight2 = settings_config['saomiaoR2']
-saomiaoRight3 = settings_config['saomiaoR3']
-saomiaoRight4 = settings_config['saomiaoR4']
+scan_barcodeRight2 = settings_config['scan_barcodeR2']
+scan_barcodeRight3 = settings_config['scan_barcodeR3']
+scan_barcodeRight4 = settings_config['scan_barcodeR4']
 
-write = settings_config['write']
-write1 = settings_config['write1']
-write2 = settings_config['write2']
-write3 = settings_config['write3']
-write4 = settings_config['write4']
-write5 = settings_config['write5']
-write6 = settings_config['write6']  
-write7 = settings_config['write7']  
-write8 = settings_config['write8']  
+writing_waypoints = settings_config["writing_waypoints"]
 class ArmHand:
     
     def __init__(self, hand_side):
@@ -138,23 +130,23 @@ class ArmHand:
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=paper4Right, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
 
-    def saomiao2(self):
+    def scan_barcode2(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft2, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft2, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight2, v=30, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight2, v=30, r=0, trajectory_connect=0, block=True)
 
-    def saomiao3(self):
+    def scan_barcode3(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft3, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft3, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight3, v=30, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight3, v=30, r=0, trajectory_connect=0, block=True)
 
-    def saomiao4(self):
+    def scan_barcode4(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft4, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft4, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight4, v=30, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight4, v=30, r=0, trajectory_connect=0, block=True)
 
     def water(self):
         if self.hand_side == LeftHandSide:
@@ -225,65 +217,18 @@ class ArmHand:
             self.arm.Movel_Cmd(pose=gesture2, v=60, r=0, trajectory_connect=0, block=True)
 
 
-    def write(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
+    def move_to_writing_waypoint(self, index):
+        if self.hand_side != LeftHandSide:
+            raise ValueError("Writing waypoints are configured for the left arm")
+        self.arm.Movel_Cmd(pose=writing_waypoints[index], v=ArmVelocity, r=0,
+                           trajectory_connect=0, block=True)
 
-    def write1(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write1, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write2(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write2, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write3(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write3, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write4(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write4, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write5(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write5, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write6(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write6, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write7(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write7, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write8(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write8, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-
-    def write2(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write2, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write3(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write3, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write4(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write4, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def write4(self):
-        if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=write4, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
-
-    def finger_saomiao(self):
+    def finger_scan_barcode(self):
         """重置手指位置(完全闭合)"""
         finger_data = [60, 80, 10, 90, 90, 90]
         self.finger_control(finger_data)
 
-    def finger_saomiao1(self):
+    def finger_scan_barcode1(self):
         """重置手指位置(完全闭合)"""
         finger_data = [60, 80, 80, 90, 90, 90]
         self.finger_control(finger_data)

@@ -3,4 +3,4 @@ __pycache__/
 .idea/
 .DS_Store
 
-/robotic_arm/barcode_scanner/brainco_bci_rmrevo2/brainco_bci_rmrevo2/brainco_bci_rmrevo2/model/yolo/yolo26l-seg.pt
+/robotic_arm/barcode_scanner/vision/model/yolo/yolo26l-seg.pt

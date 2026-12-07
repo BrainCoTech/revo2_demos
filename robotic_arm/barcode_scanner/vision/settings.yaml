@@ -1,6 +1,6 @@
 HandSide: Right
 RoboticArmIP: 192.168.1.18
-Model: YOLO-Seg
+Model: yolo26l-seg.pt
 ArmVelocity: 20
  
 DetectClasses: ['bottle', 'cup']

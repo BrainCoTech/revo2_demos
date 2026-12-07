@@ -52,20 +52,20 @@ water1 = settings_config['water1']
 water2 = settings_config['water2']
 water3 = settings_config['water3']
 
-saomiaoLeft1 = settings_config['saomiao1']
-saomiaoLeft2 = settings_config['saomiao2']
-saomiaoLeft3 = settings_config['saomiao3']
-saomiaoLeft4 = settings_config['saomiao4']
-saomiaoLeft5 = settings_config['saomiao5']
-saomiaoLeft6 = settings_config['saomiao6']
+scan_barcodeLeft1 = settings_config['scan_barcode1']
+scan_barcodeLeft2 = settings_config['scan_barcode2']
+scan_barcodeLeft3 = settings_config['scan_barcode3']
+scan_barcodeLeft4 = settings_config['scan_barcode4']
+scan_barcodeLeft5 = settings_config['scan_barcode5']
+scan_barcodeLeft6 = settings_config['scan_barcode6']
 
-saomiaoLeft35 = settings_config['saomiao35']
-saomiaoRight35 = settings_config['saomiaoR35']
+scan_barcodeLeft35 = settings_config['scan_barcode35']
+scan_barcodeRight35 = settings_config['scan_barcodeR35']
 
-saomiaoRight1 = settings_config['saomiaoR1']
-saomiaoRight2 = settings_config['saomiaoR2']
-saomiaoRight3 = settings_config['saomiaoR3']
-saomiaoRight4 = settings_config['saomiaoR4']
+scan_barcodeRight1 = settings_config['scan_barcodeR1']
+scan_barcodeRight2 = settings_config['scan_barcodeR2']
+scan_barcodeRight3 = settings_config['scan_barcodeR3']
+scan_barcodeRight4 = settings_config['scan_barcodeR4']
 xuan = settings_config['xuan']
 
 class ArmHand:
@@ -797,110 +797,110 @@ class ArmHand:
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=dumbbell3Right, v=ArmVelocity, r=0, trajectory_connect=0, block=True)
 
-    def saomiao1(self):
+    def scan_barcode1(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight1, v=20, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight1, v=20, r=0, trajectory_connect=0, block=True)
 
-    def saomiao2(self):
+    def scan_barcode2(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft2, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft2, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight2, v=30, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight2, v=30, r=0, trajectory_connect=0, block=True)
 
-    def saomiao3(self):
+    def scan_barcode3(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft3, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft3, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight3, v=30, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight3, v=30, r=0, trajectory_connect=0, block=True)
 
-    def saomiao35(self):
+    def scan_barcode35(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft35, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft35, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight35, v=30, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight35, v=30, r=0, trajectory_connect=0, block=True)
 
-    def saomiao4(self):
+    def scan_barcode4(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft4, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft4, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoRight4, v=30, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeRight4, v=30, r=0, trajectory_connect=0, block=True)
 
     def xuan(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=xuan, v=20, r=0, trajectory_connect=0, block=True)
 
     def water(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=water, v=20, r=0, trajectory_connect=0, block=True)
 
     def water1(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=water1, v=20, r=0, trajectory_connect=0, block=True)
 
     def water2(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=water2, v=20, r=0, trajectory_connect=0, block=True)
 
     def water3(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=water3, v=20, r=0, trajectory_connect=0, block=True)
 
     def led0(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led0, v=30, r=0, trajectory_connect=0, block=True)
 
     def led1(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led1, v=20, r=0, trajectory_connect=0, block=True)
 
     def led2(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led2, v=20, r=0, trajectory_connect=0, block=True)
 
     def led3(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led3, v=20, r=0, trajectory_connect=0, block=True)
 
     def led4(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led4, v=20, r=0, trajectory_connect=0, block=True)
 
     def led5(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led5, v=20, r=0, trajectory_connect=0, block=True)
     def led6(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led6, v=20, r=0, trajectory_connect=0, block=True)
 
     def led(self):
         if self.hand_side == LeftHandSide:
-            self.arm.Movel_Cmd(pose=saomiaoLeft1, v=25, r=0, trajectory_connect=0, block=True)
+            self.arm.Movel_Cmd(pose=scan_barcodeLeft1, v=25, r=0, trajectory_connect=0, block=True)
         elif self.hand_side == RightHandSide:
             self.arm.Movel_Cmd(pose=led, v=10, r=0, trajectory_connect=0, block=True)
 
@@ -934,12 +934,12 @@ class ArmHand:
         finger_data = [60, 100, 60, 0, 0, 0]
         self.finger_control(finger_data)
 
-    def finger_saomiao(self):
+    def finger_scan_barcode(self):
         """重置手指位置(完全闭合)"""
         finger_data = [60, 60, 10, 90, 90, 90]
         self.finger_control(finger_data)
 
-    def finger_saomiao1(self):
+    def finger_scan_barcode1(self):
         """重置手指位置(完全闭合)"""
         finger_data = [60, 60, 80, 90, 90, 90]
         self.finger_control(finger_data)

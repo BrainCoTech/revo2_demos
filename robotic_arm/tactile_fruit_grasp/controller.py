@@ -112,7 +112,7 @@ class TactileGraspController:
 
         self.update_commanded_currents(currents_run)
 
-    async def set_adaptive_grasp_command_speed(self, num_of_fingers: int=5, position: List[int]=None, speed: int=100, t: float=2.0, thumb_lr_pos: int=900):
+    async def grasp_grapes(self, num_of_fingers: int=5, position: List[int]=None, speed: int=100, t: float=2.0, thumb_lr_pos: int=900):
         position_all_default = [450, int(thumb_lr_pos), 450, 0, 0, 0] # 原来的 [500, int(thumb_lr_pos), 500, 600, 500, 500]
         if position is None:
             position_all = position_all_default[:num_of_fingers + 1] + [0] * (5 - num_of_fingers)
@@ -131,7 +131,7 @@ class TactileGraspController:
         await self.client.set_finger_positions_and_speeds(self.slave_id, position_all, speed_list)
         await asyncio.sleep(t)
 
-    async def set_adaptive_grasp_command_speed2(self, num_of_fingers: int=5, position: List[int]=None, speed: int=100, t: float=2.0, thumb_lr_pos: int=900):
+    async def grasp_orange(self, num_of_fingers: int=5, position: List[int]=None, speed: int=100, t: float=2.0, thumb_lr_pos: int=900):
         position_all_default = [450, int(thumb_lr_pos), 450, 450, 0, 0] # 原来的 [500, int(thumb_lr_pos), 500, 600, 500, 500]
         if position is None:
             position_all = position_all_default[:num_of_fingers + 1] + [0] * (5 - num_of_fingers)
@@ -150,7 +150,7 @@ class TactileGraspController:
         await self.client.set_finger_positions_and_speeds(self.slave_id, position_all, speed_list)
         await asyncio.sleep(t)
 
-    async def set_adaptive_grasp_command_speed3(self, num_of_fingers: int=5, position: List[int]=None, speed: int=100, t: float=2.0, thumb_lr_pos: int=900):
+    async def grasp_apple(self, num_of_fingers: int=5, position: List[int]=None, speed: int=100, t: float=2.0, thumb_lr_pos: int=900):
         position_all_default = [1000, int(thumb_lr_pos), 1000, 1000, 1000, 1000] # 原来的 [500, int(thumb_lr_pos), 500, 600, 500, 500]
         if position is None:
             position_all = position_all_default[:num_of_fingers + 1] + [0] * (5 - num_of_fingers)
@@ -214,13 +214,13 @@ class TactileGraspController:
     #                 continue
     #
     #             # ---- 设置基础电流 ----
-    #             if not self.current_set and stiffness_level != "none":
+    #             if not self.current_set and isinstance(stiffness_level, (float, int)):
     #                 base_current = self.base_current_map.get(stiffness_level, 100)
     #                 self.current_currents = self.adjust_currents(self.current_currents, base_current)
     #                 await self.client.set_finger_currents(self.slave_id, self.current_currents)
     #                 self.latest_commanded_currents = self.current_currents.copy()
     #                 self.current_set = True
-    #                 print(f"[Controller] set base current: {self.current_currents}")
+    #                 print(f"[Controller] proposed base current: {self.current_currents}")
     #
     #             # ---- 滑动检测阶段 ----
     #             if sliding_info:
@@ -284,7 +284,7 @@ class TactileGraspController:
                     print("Contacted for the first time")
 
                 # ---- 设置基础电流 ----
-                if not self.current_set and stiffness_level != "none":
+                if not self.current_set and isinstance(stiffness_level, (float, int)):
                     # base_current = self.base_current_map.get(stiffness_level, 100)
                     if stiffness_level < 20:
                         base_current = 100
@@ -295,10 +295,9 @@ class TactileGraspController:
                     self.current_currents = [base_current, 0, base_current, base_current, 0, 0]  # 临时修改
                     # self.current_currents = self.adjust_currents(self.current_currents, base_current)  # 函数需要修改
                     # await self.client.set_finger_currents(self.slave_id, self.current_currents)  # 电机不动
-                    self.latest_commanded_currents = self.current_currents.copy()
                     self.current_set = True
                     print(f"[Controller] detected stiffness: {stiffness_level}")
-                    print(f"[Controller] set base current: {self.current_currents}")
+                    print(f"[Controller] proposed base current: {self.current_currents}")
 
 
 

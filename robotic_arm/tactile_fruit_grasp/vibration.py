@@ -26,7 +26,7 @@ class Robot:
                 self.arm.Pos_Step_Cmd(1, x_step, 100, True)  # X-
                 print(f"振动: ±{x_step:.4f}m")
 
-    def vibrate2(self, min_range, max_range, times):
+    def vibrate_with_positive_offset(self, min_range, max_range, times):
         """执行指定参数的振动"""
         with self.vibrate_lock:
             for _ in range(times):
@@ -35,7 +35,7 @@ class Robot:
                 self.arm.Pos_Step_Cmd(1, x_step+0.005, 100, True)  # X-
                 print(f"振动: ±{x_step:.4f}m")
 
-    def vibrate3(self, min_range, max_range, times):
+    def vibrate_with_negative_offset(self, min_range, max_range, times):
         """执行指定参数的振动"""
         with self.vibrate_lock:
             for _ in range(times):
@@ -44,7 +44,7 @@ class Robot:
                 self.arm.Pos_Step_Cmd(1, x_step-0.005, 100, True)  # X-
                 print(f"振动: ±{x_step:.4f}m")
 
-    def vibrate4(self, min_range, max_range, times):
+    def step_negative(self, min_range, max_range, times):
         """执行指定参数的振动"""
         with self.vibrate_lock:
             for _ in range(times):
@@ -53,7 +53,7 @@ class Robot:
                 # self.arm.Pos_Step_Cmd(1, x_step-0.005, 100, True)  # X-
                 print(f"振动: ±{x_step:.4f}m")
 
-    def vibrate5(self, min_range, max_range, times):
+    def step_positive(self, min_range, max_range, times):
         """执行指定参数的振动"""
         with self.vibrate_lock:
             for _ in range(times):
@@ -97,17 +97,17 @@ class Robot:
                     while keyboard.is_pressed('4'): pass
 
                 elif keyboard.is_pressed('5'):
-                    threading.Thread(target=self.vibrate2,
+                    threading.Thread(target=self.vibrate_with_positive_offset,
                                    args=(0.005, 0.02, 1)).start()
                     while keyboard.is_pressed('5'): pass
 
                 elif keyboard.is_pressed('6'):
-                    threading.Thread(target=self.vibrate4,
+                    threading.Thread(target=self.step_negative,
                                    args=(0.04, 0.04, 1)).start()
                     while keyboard.is_pressed('6'): pass
 
                 elif keyboard.is_pressed('7'):
-                    threading.Thread(target=self.vibrate5,
+                    threading.Thread(target=self.step_positive,
                                    args=(0.04, 0.04, 1)).start()
                     while keyboard.is_pressed('7'): pass
 

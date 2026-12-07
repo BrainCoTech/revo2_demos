@@ -37,10 +37,10 @@ pip install pyyaml requests
 
 必须同时存在：
 
-1. `d:\text\2ndHandDemo\2ndHandDemo\led.py`
-2. `d:\text\2ndHandDemo\2ndHandDemo\motion.py`
-3. `d:\text\2ndHandDemo\2ndHandDemo\settings.yaml`（要有 `led2`、`led3`、`led4`、`led5`、`led0` 五个键）
-4. `d:\text\2ndHandDemo\2ndHandDemo\robotic_arm_package\` 目录（SDK，不要改）
+1. `robotic_arm/barcode_scanner\led.py`
+2. `robotic_arm/barcode_scanner\motion.py`
+3. `robotic_arm/barcode_scanner\settings.yaml`（要有 `led2`、`led3`、`led4`、`led5`、`led0` 五个键）
+4. `robotic_arm/barcode_scanner\robotic_arm_package\` 目录（SDK，不要改）
 
 注意：`settings.yaml` 里还有一个 `led` 键，本脚本并不使用它（只在 `motion.py` 里有 `led()` 方法）；真正被调用的是 `led0` 和 `led2`~`led5`。
 
@@ -49,7 +49,7 @@ pip install pyyaml requests
 1. 进入代码目录：
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 ```
 
 2. 先探一下机械臂是否在线（可选）：
@@ -161,7 +161,7 @@ python led.py
 | 报错 / 现象 | 原因 | 解决 |
 | --- | --- | --- |
 | `ModuleNotFoundError: No module named 'yaml'` / `'requests'` | 依赖没装 | `pip install pyyaml requests` |
-| `ModuleNotFoundError: No module named 'robotic_arm_package'` | 不在代码目录运行 | `cd d:\text\2ndHandDemo\2ndHandDemo` 后再运行 |
+| `ModuleNotFoundError: No module named 'robotic_arm_package'` | 不在代码目录运行 | `cd robotic_arm/barcode_scanner` 后再运行 |
 | `KeyError: 'led5'` 或 `'led0'` | `settings.yaml` 缺键 | 补上键名和 6 个数字 |
 | `TypeError: 'NoneType' object is not subscriptable` | 某个 `led*` 键的值是空的 | 补齐 6 个数字 |
 | `yaml.scanner.ScannerError` | yaml 缩进/冒号写错 | 两个空格缩进，`- ` 后有空格 |

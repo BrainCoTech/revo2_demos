@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import time
 
@@ -15,27 +16,8 @@ class Robot:
         self.robot_init()
 
     def load_settings(self):
-        """加载配置文件"""
-        try:
-            possible_paths = [
-                '2ndHandDemo/2ndHandDemo/settings.yaml',
-                './settings.yaml',
-                '../settings.yaml',
-                'settings.yaml'
-            ]
-
-            for path in possible_paths:
-                if os.path.exists(path):
-                    with open(path, 'r', encoding='utf-8') as file:
-                        settings = yaml.safe_load(file)
-                        print(f"成功加载配置文件: {path}")
-                        return settings
-
-            print("未找到配置文件，使用默认设置")
-            return {}
-        except Exception as e:
-            print(f"加载配置文件失败: {e}")
-            return {}
+        with Path(__file__).with_name("settings.yaml").open(encoding="utf-8") as config:
+            return yaml.safe_load(config)
 
     def test_arm_connection(self, ip_address):
         """
@@ -81,6 +63,8 @@ class Robot:
         """初始化机械臂"""
         # 检测机械臂类型
         self.arm_type = self.detect_arm_type()
+        if self.arm_type not in ("left", "right"):
+            raise ConnectionError("Neither configured arm responded")
         print(f"最终确定的机械臂类型: {self.arm_type}")
 
         # 根据检测到的类型初始化相应的机械臂
@@ -90,70 +74,72 @@ class Robot:
                 print("左臂初始化完成")
             except Exception as e:
                 print(f"左臂初始化失败: {e}")
+                raise
         else:
             try:
                 self.right_arm_hand = ArmHand('Right')
                 print("右臂初始化完成")
             except Exception as e:
                 print(f"右臂初始化失败: {e}")
+                raise
 
-    def saomiao(self):
+    def scan_barcode(self):
         """根据机械臂类型执行扫描动作"""
         print(f"执行{self.arm_type}臂扫描动作")
         if self.arm_type == 'left':
-            self.saomiao_left()
+            self.scan_barcode_left()
         else:
-            self.saomiao_right()
+            self.scan_barcode_right()
 
-    def saomiao_left(self):
+    def scan_barcode_left(self):
         self.left_arm_hand.loose_ball()
-        input("111")
-        self.left_arm_hand.finger_saomiao()
-        input("111")
-        self.left_arm_hand.saomiao2()
-        self.left_arm_hand.finger_saomiao1()
+        input("Confirm the workspace is clear and press Enter to continue: ")
+        self.left_arm_hand.finger_scan_barcode()
+        input("Confirm the workspace is clear and press Enter to continue: ")
+        self.left_arm_hand.scan_barcode2()
+        self.left_arm_hand.finger_scan_barcode1()
         while True:
-            self.left_arm_hand.saomiao2()
-            self.left_arm_hand.finger_saomiao1()
+            self.left_arm_hand.scan_barcode2()
+            self.left_arm_hand.finger_scan_barcode1()
             time.sleep(3)
-            self.left_arm_hand.finger_saomiao()
+            self.left_arm_hand.finger_scan_barcode()
             time.sleep(1)
-            self.left_arm_hand.saomiao3()
-            self.left_arm_hand.finger_saomiao1()
+            self.left_arm_hand.scan_barcode3()
+            self.left_arm_hand.finger_scan_barcode1()
             time.sleep(3)
-            self.left_arm_hand.finger_saomiao()
+            self.left_arm_hand.finger_scan_barcode()
             time.sleep(1)
-            self.left_arm_hand.saomiao4()
-            self.left_arm_hand.finger_saomiao1()
+            self.left_arm_hand.scan_barcode4()
+            self.left_arm_hand.finger_scan_barcode1()
             time.sleep(3)
-            self.left_arm_hand.finger_saomiao()
+            self.left_arm_hand.finger_scan_barcode()
             time.sleep(1)
 
-    def saomiao_right(self):
+    def scan_barcode_right(self):
         self.right_arm_hand.loose_ball()
-        input("111")
-        self.right_arm_hand.finger_saomiao()
-        input("111")
-        self.right_arm_hand.saomiao2()
-        self.right_arm_hand.finger_saomiao1()
+        input("Confirm the workspace is clear and press Enter to continue: ")
+        self.right_arm_hand.finger_scan_barcode()
+        input("Confirm the workspace is clear and press Enter to continue: ")
+        self.right_arm_hand.scan_barcode2()
+        self.right_arm_hand.finger_scan_barcode1()
         while True:
-            self.right_arm_hand.saomiao2()
-            self.right_arm_hand.finger_saomiao1()
+            self.right_arm_hand.scan_barcode2()
+            self.right_arm_hand.finger_scan_barcode1()
             time.sleep(3)
-            self.right_arm_hand.finger_saomiao()
+            self.right_arm_hand.finger_scan_barcode()
             time.sleep(1)
-            self.right_arm_hand.saomiao3()
-            self.right_arm_hand.finger_saomiao1()
+            self.right_arm_hand.scan_barcode3()
+            self.right_arm_hand.finger_scan_barcode1()
             time.sleep(3)
-            self.right_arm_hand.finger_saomiao()
+            self.right_arm_hand.finger_scan_barcode()
             time.sleep(1)
-            self.right_arm_hand.saomiao4()
-            self.right_arm_hand.finger_saomiao1()
+            self.right_arm_hand.scan_barcode4()
+            self.right_arm_hand.finger_scan_barcode1()
             time.sleep(3)
-            self.right_arm_hand.finger_saomiao()
+            self.right_arm_hand.finger_scan_barcode()
             time.sleep(1)
 
 
 if __name__ == "__main__":
     robot = Robot()
-    robot.saomiao()
+    robot.scan_barcode()

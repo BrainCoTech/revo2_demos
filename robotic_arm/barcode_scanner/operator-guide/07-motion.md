@@ -7,7 +7,7 @@
 文件位置：
 
 ```text
-d:\text\2ndHandDemo\2ndHandDemo\motion.py
+robotic_arm/barcode_scanner\motion.py
 ```
 
 实测规模：420 行，类 `ArmHand` 内共 60 个 `def`，去掉重名后是 56 个方法（`write2` 定义了 2 次、`write3` 定义了 2 次、`write4` 定义了 3 次，后面的定义覆盖前面的）。
@@ -17,7 +17,7 @@ d:\text\2ndHandDemo\2ndHandDemo\motion.py
 | 调用者 | 用法 |
 | --- | --- |
 | `paper.py` | `self.right_arm_hand = ArmHand('Right')` |
-| `saomiao.py` | 左右各建一个：`ArmHand('Left')`、`ArmHand('Right')` |
+| `scan_barcode.py` | 左右各建一个：`ArmHand('Left')`、`ArmHand('Right')` |
 | `water.py` | 同上，左右各一个 |
 | `led.py` | 同上，左右各一个 |
 | `gesture.py` | 同上，左右各一个 |
@@ -47,8 +47,8 @@ with open(SETTINGS_PATH, 'r', encoding='utf-8') as f:
 | `RoboticLeftArmIP` | `RoboticLeftArmIP` | 左臂 IP |
 | `RoboticRightArmIP` | `RoboticRightArmIP` | 右臂 IP |
 | `ArmVelocity` | `ArmVelocity` | 当前值 40 |
-| `saomiao2`、`saomiao3`、`saomiao4` | `saomiaoLeft2`、`saomiaoLeft3`、`saomiaoLeft4` | 键名和变量名不一样，注意 |
-| `saomiaoR2`、`saomiaoR3`、`saomiaoR4` | `saomiaoRight2`、`saomiaoRight3`、`saomiaoRight4` | 键名带 `R`，变量名是 `Right` |
+| `scan_barcode2`、`scan_barcode3`、`scan_barcode4` | `scan_barcodeLeft2`、`scan_barcodeLeft3`、`scan_barcodeLeft4` | 键名和变量名不一样，注意 |
+| `scan_barcodeR2`、`scan_barcodeR3`、`scan_barcodeR4` | `scan_barcodeRight2`、`scan_barcodeRight3`、`scan_barcodeRight4` | 键名带 `R`，变量名是 `Right` |
 
 其余位姿键（`paper1Right`、`water`、`led`、`write1` 等）键名与变量名完全一致。
 
@@ -77,9 +77,9 @@ with open(SETTINGS_PATH, 'r', encoding='utf-8') as f:
 | `move_paper2` | 去抓第 2 张纸的位置 | 左臂 `MiddlePoseLeft`；右臂 `paper2Right` | `ArmVelocity`（40） |
 | `move_paper3` | 去抓第 3 张纸的位置 | 左臂 `MiddlePoseLeft`；右臂 `paper3Right` | `ArmVelocity`（40） |
 | `move_paper4` | 去抓第 4 张纸的位置 | 左臂 `MiddlePoseLeft`；右臂 `paper4Right` | `ArmVelocity`（40） |
-| `saomiao2` | 扫描工位第 2 点 | 左臂 `saomiao2`；右臂 `saomiaoR2` | 左 25 / 右 30 |
-| `saomiao3` | 扫描工位第 3 点 | 左臂 `saomiao3`；右臂 `saomiaoR3` | 左 25 / 右 30 |
-| `saomiao4` | 扫描工位第 4 点 | 左臂 `saomiao4`；右臂 `saomiaoR4` | 左 25 / 右 30 |
+| `scan_barcode2` | 扫描工位第 2 点 | 左臂 `scan_barcode2`；右臂 `scan_barcodeR2` | 左 25 / 右 30 |
+| `scan_barcode3` | 扫描工位第 3 点 | 左臂 `scan_barcode3`；右臂 `scan_barcodeR3` | 左 25 / 右 30 |
+| `scan_barcode4` | 扫描工位第 4 点 | 左臂 `scan_barcode4`；右臂 `scan_barcodeR4` | 左 25 / 右 30 |
 | `water` | 接水第 1 点 | `water`（左右同一个键） | 左 25 / 右 20 |
 | `water1` | 接水第 2 点 | `water1` | 左 25 / 右 20 |
 | `water2` | 接水第 3 点 | `water2` | 左 25 / 右 20 |
@@ -115,7 +115,7 @@ with open(SETTINGS_PATH, 'r', encoding='utf-8') as f:
 注意事项：
 
 - 9 个写字方法都只写了左臂分支，右臂调用等于什么也没做。
-- `write8` 在 `settings.yaml` 里目前是**空值**（后面没有 6 个数），读出来是 `None`。这时调用 `write8()` 会在 SDK 内部执行 `pose[:3]` 时抛 `TypeError: 'NoneType' object is not subscriptable`。要写得先按第 08 篇的说明把位姿补上。
+- `write8` 在 `settings.yaml` 里目前是**空值**（后面没有 6 个数），读出来是 `None`。这时调用 `move_to_writing_waypoint(8)` 会在 SDK 内部执行 `pose[:3]` 时抛 `TypeError: 'NoneType' object is not subscriptable`。要写得先按第 08 篇的说明把位姿补上。
 - 写字轨迹靠一串相邻位姿点连成，点位密度决定笔迹平滑度，速度统一 40。
 
 ### 5.3 手指动作（内部都调用 `finger_control`）
@@ -123,8 +123,8 @@ with open(SETTINGS_PATH, 'r', encoding='utf-8') as f:
 | 方法 | 含义 | 写入的 6 个百分比（调用时传入的顺序） |
 | --- | --- | --- |
 | `loose_ball` | 松球（左右臂同一套值） | `[1, 100, 1, 1, 1, 1]` |
-| `finger_saomiao` | 扫描姿态 | `[60, 80, 10, 90, 90, 90]` |
-| `finger_saomiao1` | 扫描姿态（食指收起） | `[60, 80, 80, 90, 90, 90]` |
+| `finger_scan_barcode` | 扫描姿态 | `[60, 80, 10, 90, 90, 90]` |
+| `finger_scan_barcode1` | 扫描姿态（食指收起） | `[60, 80, 80, 90, 90, 90]` |
 | `finger_close` | 全部闭合 | `[100, 100, 100, 100, 100, 100]` |
 | `finger_reset` | 全部张开 | `[0, 0, 0, 0, 0, 0]` |
 | `finger_ball` | 握球 | `[100, 100, 100, 100, 100, 100]` |
@@ -228,13 +228,13 @@ def water(self):
 
 ### 坑 1：位姿是 `None`，一动就崩
 
-现象：调用 `write8()` 时报 `TypeError: 'NoneType' object is not subscriptable`，报错栈落在 `robotic_arm.py` 的 `Movel_Cmd` 里（`po1.position = Pos(*pose[:3])`）。
+现象：调用 `move_to_writing_waypoint(8)` 时报 `TypeError: 'NoneType' object is not subscriptable`，报错栈落在 `robotic_arm.py` 的 `Movel_Cmd` 里（`po1.position = Pos(*pose[:3])`）。
 
 原因：`settings.yaml` 里 `write8:` 后面是空的，读出来是 `None`，SDK 拿 `None` 去切片就崩了。
 
 处理：
 
-1. 打开 `d:\text\2ndHandDemo\2ndHandDemo\settings.yaml`，给 `write8` 补 6 个数（格式见第 08 篇），补完先跑第 08 篇的自检命令确认 `None` 消失。
+1. 打开 `robotic_arm/barcode_scanner\settings.yaml`，给 `write8` 补 6 个数（格式见第 08 篇），补完先跑第 08 篇的自检命令确认 `None` 消失。
 2. 如果某个键整行被删了，报的会是 `KeyError`，发生在 `import motion` 那一刻——这类错误和“位姿为空”是两回事。
 
 ### 坑 2：连接失败，程序卡住或动作全无
@@ -267,7 +267,7 @@ ping 192.168.1.18
 ## 9. 最小上手流程
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 python -c "from motion import ArmHand; h = ArmHand('Right'); h.finger_reset(); h.finger_close()"
 ```
 

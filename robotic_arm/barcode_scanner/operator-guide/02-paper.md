@@ -51,7 +51,7 @@ ping 192.168.1.19
 1. 进入代码目录：
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 ```
 
 2. 启动脚本：
@@ -164,7 +164,7 @@ paper1Right:
 | 报错信息 | 原因 | 解决办法 |
 | --- | --- | --- |
 | 启动后卡住不动、几秒后抛连接相关异常（`connect` / `timeout` 字样） | 右臂不在线：网线没插、IP 不对、机械臂没上电 | `ping 192.168.1.19`；不通就检查网线和 `settings.yaml` 第 4 行 IP |
-| `FileNotFoundError: ... settings.yaml` | `motion.py` 按自身所在目录找 `settings.yaml`，文件缺失或改名 | 恢复 `d:\text\2ndHandDemo\2ndHandDemo\settings.yaml`（同目录有 `settings.yaml.bak` 可参考） |
+| `FileNotFoundError: ... settings.yaml` | `motion.py` 按自身所在目录找 `settings.yaml`，文件缺失或改名 | 恢复 `robotic_arm/barcode_scanner\settings.yaml`（同目录有 `settings.yaml.bak` 可参考） |
 | `KeyError: 'paper1Right'` | `settings.yaml` 里少了某个位姿键，或被改成了中文/拼错 | 对比 `motion.py` 第 19–22 行读取的 4 个键名，补回对应键 |
 | `AttributeError: 'NoneType' object has no attribute 'move_paper1'` | 代码被改成调用左臂（`self.left_arm_hand.xxx`），但 `paper.py` 只初始化了 `right_arm_hand`，左边一直是 `None` | 改回 `self.right_arm_hand.xxx`；确实要用左臂就改成 `ArmHand('Left')` |
 | `TypeError: 'NoneType' object is not subscriptable` | 某个位姿键在 `settings.yaml` 里留空（例如只写了 `paper4Right:` 后面没数值） | 给该键补上 6 个数字 |

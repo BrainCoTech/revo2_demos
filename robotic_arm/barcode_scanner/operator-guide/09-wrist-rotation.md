@@ -7,7 +7,7 @@
 文件位置：
 
 ```text
-d:\text\2ndHandDemo\2ndHandDemo\wrist_rotate.py
+robotic_arm/barcode_scanner\wrist_rotate.py
 ```
 
 全文只有 22 行，只有一个函数 `arm_control()`，是仓库里最短的脚本。
@@ -42,7 +42,7 @@ FileNotFoundError: [Errno 2] No such file or directory: 'wrist_rotate\\settings1
 文件路径必须是：
 
 ```text
-d:\text\2ndHandDemo\2ndHandDemo\wrist_rotate\settings1.yaml
+robotic_arm/barcode_scanner\wrist_rotate\settings1.yaml
 ```
 
 文件内容只需要两行：
@@ -68,9 +68,9 @@ $content = @'
 ArmIP: 192.168.1.18
 ArmVelocity: 20
 '@
-New-Item -ItemType Directory -Force -Path "d:\text\2ndHandDemo\2ndHandDemo\wrist_rotate" | Out-Null
-Set-Content -Path "d:\text\2ndHandDemo\2ndHandDemo\wrist_rotate\settings1.yaml" -Value $content -Encoding ASCII
-Get-Content "d:\text\2ndHandDemo\2ndHandDemo\wrist_rotate\settings1.yaml"
+New-Item -ItemType Directory -Force -Path "robotic_arm/barcode_scanner\wrist_rotate" | Out-Null
+Set-Content -Path "robotic_arm/barcode_scanner\wrist_rotate\settings1.yaml" -Value $content -Encoding ASCII
+Get-Content "robotic_arm/barcode_scanner\wrist_rotate\settings1.yaml"
 ```
 
 说明：
@@ -82,7 +82,7 @@ Get-Content "d:\text\2ndHandDemo\2ndHandDemo\wrist_rotate\settings1.yaml"
 ### 4.2 确认文件能被解析
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 python -c "import yaml; d=yaml.safe_load(open('wrist_rotate/settings1.yaml')); print(d)"
 ```
 
@@ -101,7 +101,7 @@ python -c "import yaml; d=yaml.safe_load(open('wrist_rotate/settings1.yaml')); p
 `wrist_rotate.py` 用的是**相对路径** `'wrist_rotate\settings1.yaml'`，也就是说它认为“当前工作目录”就是 `2ndHandDemo`。在别的目录启动一定找不到文件。
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 ```
 
 ### 5.2 先断电裸跑一次（不接机械臂也能验证前半段）
@@ -109,7 +109,7 @@ cd d:\text\2ndHandDemo\2ndHandDemo
 如果只是想确认配置读得到、代码没错，可以直接运行看它是否卡在连机械臂：
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 python wrist_rotate.py
 ```
 
@@ -130,7 +130,7 @@ ping 192.168.1.18
 4. 手放在急停按钮上，运行：
 
 ```powershell
-cd d:\text\2ndHandDemo\2ndHandDemo
+cd robotic_arm/barcode_scanner
 python wrist_rotate.py
 ```
 
@@ -175,7 +175,7 @@ def arm_control():
 | 是否打开 Modbus | 否 | 是（`Set_Modbus_Mode(port=1, baudrate=460800, ...)`） |
 | 是否控制手指 | 否 | 是（写 1070 起 3 个寄存器） |
 | 动作类型 | `Joint_Step_Cmd` 关节增量步进 | `Movel_Cmd` 笛卡尔直线运动 |
-| 依赖其他脚本 | 无 | 被 `paper.py`、`saomiao.py`、`water.py`、`led.py`、`gesture.py` 引用 |
+| 依赖其他脚本 | 无 | 被 `paper.py`、`scan_barcode.py`、`water.py`、`led.py`、`gesture.py` 引用 |
 
 好处是：它和主线业务完全隔离，改坏了也不会影响抓纸、接水那些流程；坏处是它没有走 `ArmHand` 那套初始化，**不配置 Modbus、不控制手部**，所以不能拿它来测手指。
 
@@ -199,7 +199,7 @@ def arm_control():
 | `FileNotFoundError: ... 'wrist_rotate\\settings1.yaml'` | 配置文件或目录不存在 | 按第 4 节创建 |
 | `KeyError: 'ArmIP'` 或 `KeyError: 'ArmVelocity'` | 键名拼错、大小写不对 | 改成 `ArmIP`、`ArmVelocity` |
 | `yaml.scanner.ScannerError` | 冒号用了全角、缩进用了 Tab | 改成英文冒号 + 一个空格 |
-| 在别的目录运行报找不到文件 | 脚本用相对路径 | 先 `cd d:\text\2ndHandDemo\2ndHandDemo` |
+| 在别的目录运行报找不到文件 | 脚本用相对路径 | 先 `cd robotic_arm/barcode_scanner` |
 | 程序卡住不返回 | 机械臂 IP 不通或没上电 | 先 ping，再查网线和 IP |
 | 报 `SyntaxWarning: invalid escape sequence '\s'` | 字符串里写了 `'wrist_rotate\settings1.yaml'`，`\s` 不是合法转义 | 不影响 3.10 运行，可忽略；想消除可改成 `r'wrist_rotate\settings1.yaml'` 或 `/` 分隔 |
 | 只转一下就不动了 | 第二句指令返回错误码，SDK 不抛异常 | 看终端里 `Joint_Step_Cmd:` 后面的数字，0 才是成功 |
@@ -207,7 +207,7 @@ def arm_control():
 
 ## 10. 小结
 
-1. 这个脚本目前**不可直接运行**，缺 `d:\text\2ndHandDemo\2ndHandDemo\wrist_rotate\settings1.yaml`。
+1. 这个脚本目前**不可直接运行**，缺 `robotic_arm/barcode_scanner\wrist_rotate\settings1.yaml`。
 2. 补上两行配置（`ArmIP`、`ArmVelocity`）就能跑。
 3. 它走的是官方 SDK 原始接口，不经过 `ArmHand`，不碰手部 Modbus。
 4. 腕部是全臂最容易撞限位的一轴，小速度、有人值守、先看姿态再动手。
