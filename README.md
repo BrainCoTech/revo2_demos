@@ -5,6 +5,25 @@
 | 示例 | 目录 | 脚本 |
 |---|---|---|
 | 基础版使用扫描枪 | [barcode_scanner](robotic_arm/barcode_scanner/) | `saomiao.py` 包含左右臂协同动作，需要按双臂工位检查配置 |
+| 视觉倒水 | [视觉子项目](robotic_arm/barcode_scanner/brainco_bci_rmrevo2/brainco_bci_rmrevo2/brainco_bci_rmrevo2/) | `main.py` 使用 RealSense 定位目标并循环执行倒水 |
 | 触觉版抓取水果 | [tactile_fruit_grasp](robotic_arm/tactile_fruit_grasp/) | `revo2_adaptive_grasp.py` 包含触觉控制与机械臂动作。`grapes.py` 单独调用右臂预设动作 |
 
-两个示例均随附用于 Linux 和 Windows 的 RM_Base 原生库。触觉示例还依赖手部 SDK、模型文件和 Python 推理依赖。本次整理仅做源码静态检查，具体依赖版本和实机运行情况待复核。
+各示例共用 [机械臂驱动](robotic_arm/robotic_arm_package/)，其中包含 Linux 和 Windows 的 RM_Base 原生库。请下载完整仓库，保留各示例与驱动的相对目录结构。
+
+## 安装依赖
+
+进入上表对应的示例目录，在所用 Python 环境中执行：
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+触觉自适应抓取还需要按 [Revo 2 Python SDK 安装说明](https://www.brainco-hz.com/docs/revolimb-hand/revo2/python_sdk.html) 安装与平台匹配的 `bc_stark_sdk` wheel。两个触觉模型随仓库提供。连接设备前检查 `revo2_adaptive_grasp.py` 中的设备配置：当前入口会写入预设序列号并校准触觉传感器。
+
+## 视觉模型
+
+运行视觉倒水示例前，在仓库根目录执行以下命令。脚本将权重下载到视觉项目的 `model/yolo/`，校验 SHA-256，并复用已校验的本地文件。
+
+```bash
+python robotic_arm/barcode_scanner/brainco_bci_rmrevo2/brainco_bci_rmrevo2/brainco_bci_rmrevo2/download_model.py
+```

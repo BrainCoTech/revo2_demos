@@ -1,0 +1,7 @@
+colorlog
+keyboard
+matplotlib
+numpy
+PyYAML
+scikit-learn
+torch
