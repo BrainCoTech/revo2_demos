@@ -11,7 +11,7 @@ class Robot:
     def robot_init(self):
         # self.left_arm_hand = ArmHand('Left')
         self.right_arm_hand = ArmHand('Right')
-    def led(self):
+    def show_indicator_gestures(self):
         # self.right_arm_hand.finger_led4()
         self.right_arm_hand.finger_led1()
         # self.right_arm_hand.finger_led1()
@@ -69,4 +69,4 @@ class Robot:
 if __name__ == "__main__":
     robot = Robot()
     while True:
-        robot.led()
+        robot.show_indicator_gestures()

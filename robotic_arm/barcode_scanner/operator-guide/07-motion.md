@@ -19,7 +19,7 @@ robotic_arm/barcode_scanner\motion.py
 | `paper.py` | `self.right_arm_hand = ArmHand('Right')` |
 | `scan_barcode.py` | 左右各建一个：`ArmHand('Left')`、`ArmHand('Right')` |
 | `water.py` | 同上，左右各一个 |
-| `led.py` | 同上，左右各一个 |
+| `indicator_gestures.py` | 同上，左右各一个 |
 | `gesture.py` | 同上，左右各一个 |
 
 也就是说：`motion.py` 只要改错一个字符，上面 5 个脚本全部起不来。改它之前先备份。
@@ -122,7 +122,7 @@ with open(SETTINGS_PATH, 'r', encoding='utf-8') as f:
 
 | 方法 | 含义 | 写入的 6 个百分比（调用时传入的顺序） |
 | --- | --- | --- |
-| `loose_ball` | 松球（左右臂同一套值） | `[1, 100, 1, 1, 1, 1]` |
+| `set_release_pose` | 松球（左右臂同一套值） | `[1, 100, 1, 1, 1, 1]` |
 | `finger_scan_barcode` | 扫描姿态 | `[60, 80, 10, 90, 90, 90]` |
 | `finger_scan_barcode1` | 扫描姿态（食指收起） | `[60, 80, 80, 90, 90, 90]` |
 | `finger_close` | 全部闭合 | `[100, 100, 100, 100, 100, 100]` |

@@ -77,7 +77,7 @@ python scan_barcode.py
 
 > 「无法连接到 192.168.1.18」这条是正常的：脚本总是先探测左臂。两条 IP 都连不上才是故障（见第 8 节）。
 
-4. 随后机械臂会先松手（`loose_ball()`），控制台出现提示：
+4. 随后机械臂会先松手（`set_release_pose()`），控制台出现提示：
 
 ```
 Confirm the workspace is clear and press Enter to continue:
@@ -117,7 +117,7 @@ Confirm the workspace is clear and press Enter to continue:
 
 | 顺序 | 动作 | 调用函数 | 手指/位姿 | 是否等待 |
 | --- | --- | --- | --- | --- |
-| 1 | 松手 | `loose_ball()` | 手指 `[1,100,1,1,1,1]` | 否 |
+| 1 | 松手 | `set_release_pose()` | 手指 `[1,100,1,1,1,1]` | 否 |
 | 2 | 停等 | — | — | 是，提示 `Confirm the workspace is clear and press Enter to continue:` |
 | 3 | 手指捏合 | `finger_scan_barcode()` | 手指 `[60,80,10,90,90,90]` | 否 |
 | 4 | 停等 | — | — | 是，提示 `Confirm the workspace is clear and press Enter to continue:` |
@@ -180,7 +180,7 @@ Confirm the workspace is clear and press Enter to continue:
 | 函数名 | 作用 | 参数 | 新手注意点 |
 | --- | --- | --- | --- |
 | `__init__(hand_side)` | 连机械臂、开 Modbus、写寄存器 901=1 使能灵巧手 | `'Left'` / `'Right'` | 波特率 460800，设备地址 127 |
-| `loose_ball()` | 松手 `[1,100,1,1,1,1]` | 无 | 左右臂取值相同 |
+| `set_release_pose()` | 松手 `[1,100,1,1,1,1]` | 无 | 左右臂取值相同 |
 | `finger_scan_barcode()` | 扫描「捏合」姿态 `[60,80,10,90,90,90]` | 无 | 食指收到 10，其余保持弯曲 |
 | `finger_scan_barcode1()` | 扫描「张开一点」姿态 `[60,80,80,90,90,90]` | 无 | 与上一个只差食指（10 → 80） |
 | `scan_barcode2()` | 移到点 2 | 无 | 左臂 25%、右臂 30% 速度，硬编码在方法里 |
@@ -217,7 +217,7 @@ scan_barcodeR2:
 | --- | --- | --- |
 | `无法连接到 192.168.1.18: ...` 之后又 `无法连接到 192.168.1.19: ...` | 两条 IP 都不通 | `ping` 两端确认网络；核对 `settings.yaml` 第 3、4 行 IP |
 | `最终确定的机械臂类型: None` | 检测失败返回 `None`，随后会走右臂分支并初始化失败 | 网络恢复后重跑；出现这行不要再继续按回车 |
-| `AttributeError: 'NoneType' object has no attribute 'loose_ball'` | 初始化失败，`left_arm_hand` / `right_arm_hand` 仍是 `None` | 检查网线、IP、机械臂电源，重启脚本 |
+| `AttributeError: 'NoneType' object has no attribute 'set_release_pose'` | 初始化失败，`left_arm_hand` / `right_arm_hand` 仍是 `None` | 检查网线、IP、机械臂电源，重启脚本 |
 | `左臂初始化失败: ...` / `右臂初始化失败: ...` | 网络通但 SDK 建连失败（控制器忙、端口占用、未使能） | 关闭其他演示脚本；重启机械臂后重试 |
 | `未找到配置文件，使用默认设置` | 当前目录找不到 `settings.yaml`，后续 `motion.py` 会直接抛错 | `cd robotic_arm/barcode_scanner` 后运行 |
 | `FileNotFoundError: ... settings.yaml` | `settings.yaml` 被删或改名 | 恢复该文件（同目录有 `settings.yaml.bak`） |

@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 数据层 | `settings.yaml` | 要改。动作位置、速度都从这里调 |
 | 控制层 | `motion.py` | 少改。里面是 `ArmHand` 类，封装了所有动作 |
-| 场景层 | `gesture.py` / `paper.py` / `scan_barcode.py` / `water.py` / `led.py` / `write.py` | 要改。决定动作顺序和交互 |
+| 场景层 | `gesture.py` / `paper.py` / `scan_barcode.py` / `water.py` / `indicator_gestures.py` / `write.py` | 要改。决定动作顺序和交互 |
 | 实验脚本 | `wrist_rotate.py` | 按需。目前缺配置文件，跑不通 |
 | 官方 SDK | `robotic_arm_package\` | **不要改**。睿尔曼官方库 |
 | 独立子项目 | `vision\` | 单独的入口与配置，见 [10 号文档](10-vision.md) |
@@ -70,7 +70,7 @@ python gesture.py
 | 02 | [paper.py 抓纸](02-paper.md) | 纸巾/A4 纸四步抓取，默认左臂，可选右臂 | 要复现抓取动作时 |
 | 03 | [scan_barcode.py 扫描](03-barcode-scanner.md) | 左右扫描循环 + 手指开合 | 做巡检类动作时 |
 | 04 | [water.py 倒水](04-pour-water.md) | 倒水全流程，含两次人工确认 | 做倒水/倾倒类动作时 |
-| 05 | [led.py 指示动作](05-indicators.md) | LED 指示动作与手指姿态交替 | 做展示类动作时 |
+| 05 | [indicator_gestures.py 指示动作](05-indicators.md) | LED 指示动作与手指姿态交替 | 做展示类动作时 |
 | 06 | [write.py 写字](06-writing.md) | 臂带手按点位写字轨迹 | 做书写演示时（先看第 10 节限制） |
 | 07 | [motion.py 核心库说明](07-motion.md) | `ArmHand` 全部方法、手指寄存器原理 | 想加新动作时 |
 | 08 | [settings.yaml 配置说明](08-settings.md) | 37 个键逐个解释、位姿格式、改法 | **改位置之前必读** |
@@ -93,7 +93,7 @@ python gesture.py
 | `paper.py` | **默认左臂，可选右臂** | 否 | 7 个动作 | 2 次回车确认，最后一个动作后结束 |
 | `scan_barcode.py` | 自动识别 | 是 | 扫描 3 点位往复 | 速度硬编码，左 25 / 右 30 |
 | `water.py` | 自动适配 | 否 | 8 个动作 | 有两次 `input(...)` 人工确认 |
-| `led.py` | 自动适配 | 是 | 10 个动作 | 带 1~4 秒停顿 |
+| `indicator_gestures.py` | 自动适配 | 是 | 10 个动作 | 带 1~4 秒停顿 |
 | `write.py` | 自动识别 | 否 | 3 个手指姿态 + 10 个点位 | 共 11 次回车；`write*` 仅左臂生效 |
 | `wrist_rotate.py` | 单臂 | 否 | 2 步 | 缺 `wrist_rotate\settings1.yaml`，需先创建 |
 | `vision\` | **独立子项目** | 是 | 视觉闭环 | RealSense + YOLO 分割 + 手眼标定，自带入口 `main.py`，与上表脚本互不影响 |

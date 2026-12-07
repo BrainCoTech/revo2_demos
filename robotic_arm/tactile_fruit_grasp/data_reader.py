@@ -21,12 +21,15 @@ class DataReader:
         self.sleep_time = sleep_time
 
 
+    async def read_sample(self):
+        sample = await self.parse_touch_status(self.slave_id)
+        self.buffer.append((time.time(), sample))
+
     async def start(self):
         self.running = True
         print('read_start')
         while self.running:
-            sample = await self.parse_touch_status(self.slave_id)
-            self.buffer.append((time.time(), sample))
+            await self.read_sample()
             await asyncio.sleep(5e-3)
 
 

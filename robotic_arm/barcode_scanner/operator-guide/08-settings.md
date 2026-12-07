@@ -238,7 +238,7 @@ robotic_arm/barcode_scanner\settings.yaml.bak
 什么时候可以删：
 
 1. 确认 `settings.yaml` 已能通过第 6 节的两条自检。
-2. 确认 `paper.py`、`scan_barcode.py`、`water.py`、`led.py`、`gesture.py` 五个脚本都能正常启动并完成动作。
+2. 确认 `paper.py`、`scan_barcode.py`、`water.py`、`indicator_gestures.py`、`gesture.py` 五个脚本都能正常启动并完成动作。
 3. 确认以后不再需要从旧配置里捞那些扫描/哑铃/葡萄的老点位。
 
 三条都满足后，`settings.yaml.bak` 可以删。只要有一条不确定，就先留着——它只有 3.5 KB，不占地方。

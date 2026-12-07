@@ -175,7 +175,7 @@ def arm_control():
 | 是否打开 Modbus | 否 | 是（`Set_Modbus_Mode(port=1, baudrate=460800, ...)`） |
 | 是否控制手指 | 否 | 是（写 1070 起 3 个寄存器） |
 | 动作类型 | `Joint_Step_Cmd` 关节增量步进 | `Movel_Cmd` 笛卡尔直线运动 |
-| 依赖其他脚本 | 无 | 被 `paper.py`、`scan_barcode.py`、`water.py`、`led.py`、`gesture.py` 引用 |
+| 依赖其他脚本 | 无 | 被 `paper.py`、`scan_barcode.py`、`water.py`、`indicator_gestures.py`、`gesture.py` 引用 |
 
 好处是：它和主线业务完全隔离，改坏了也不会影响抓纸、接水那些流程；坏处是它没有走 `ArmHand` 那套初始化，**不配置 Modbus、不控制手部**，所以不能拿它来测手指。
 

@@ -12,8 +12,8 @@ class Robot:
         # self.left_arm_hand = ArmHand('Left')
         self.right_arm_hand = ArmHand('Right')
     def scan_barcode(self):
-        # self.right_arm_hand.loose_ball()
-        self.right_arm_hand.loose_ball()
+        # self.right_arm_hand.set_release_pose()
+        self.right_arm_hand.set_release_pose()
         self.right_arm_hand.scan_barcode1()
         # self.right_arm_hand.scan_barcode3()
         # self.right_arm_hand.scan_barcode2()
@@ -39,8 +39,8 @@ class Robot:
         # self.right_arm_hand.scan_barcode3()
 
     def rotate_after_gripping(self):
-        # self.right_arm_hand.loose_ball()
-        # self.right_arm_hand.loose_ball()
+        # self.right_arm_hand.set_release_pose()
+        # self.right_arm_hand.set_release_pose()
         self.right_arm_hand.clash1111()
         input("Confirm the workspace is clear and press Enter to continue: ")
         self.right_arm_hand.clash2222()
@@ -70,9 +70,9 @@ class Robot:
 
     def scan_with_both_arms(self):
 
-        thread_left_move_initial = threading.Thread(target=lambda: self.left_arm_hand.loose_ball())
+        thread_left_move_initial = threading.Thread(target=lambda: self.left_arm_hand.set_release_pose())
         thread_left_move_initial.start()
-        thread_right_move_initial = threading.Thread(target=lambda: self.right_arm_hand.loose_ball())
+        thread_right_move_initial = threading.Thread(target=lambda: self.right_arm_hand.set_release_pose())
         thread_right_move_initial.start()
         thread_left_move_initial.join()
         thread_right_move_initial.join()

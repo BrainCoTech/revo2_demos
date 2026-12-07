@@ -92,7 +92,7 @@ class Robot:
             return
 
         print(f"执行{self.arm_type}臂倒水动作")
-        hand.loose_ball()
+        hand.set_release_pose()
         hand.water()
         hand.finger_water()
         input("Confirm the workspace is clear and press Enter to continue: ")

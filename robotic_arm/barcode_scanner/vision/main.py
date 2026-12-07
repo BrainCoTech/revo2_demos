@@ -1,10 +1,13 @@
-from vision import Eye
+from vision import DetectClasses, Eye
 from motion import ArmHand
 import time
 
 class Robot:
 
     def __init__(self):
+        missing = {"bottle", "cup"}.difference(DetectClasses)
+        if missing:
+            raise ValueError(f"Pouring requires these missing target classes: {sorted(missing)}")
         self.arm_hand = None
         self.eye = None
 

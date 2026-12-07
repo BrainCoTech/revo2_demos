@@ -15,7 +15,7 @@ class Robot:
         self.arm.Close_Modbus_Mode(port=1, block=True)
         self.running = True  # 新增运行状态标志
 
-    def dual_arm_pass_ball(self):
+    def oscillate_left_arm(self):
         def left_arm_procedure():
             current_z = 0.0
             target_z = 0.600
@@ -60,7 +60,7 @@ class Robot:
 if __name__ == '__main__':
     robot = Robot()
     try:
-        robot.dual_arm_pass_ball()
+        robot.oscillate_left_arm()
     except KeyboardInterrupt:
         robot.running = False
         print("程序已终止")

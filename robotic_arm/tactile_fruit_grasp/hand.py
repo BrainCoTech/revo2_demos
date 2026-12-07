@@ -14,7 +14,7 @@ class Robot:
     def dual_arm_pinch_paper(self):
         # 1. left hand and right hand move initial and loose
         #抓纸巾案例
-        # self.right_arm_hand.loose_ball()
+        # self.right_arm_hand.set_release_pose()
         # self.right_arm_hand.move_initial()
         # input("按回车键右手开始伸长")
         self.right_arm_hand.finger_clash()

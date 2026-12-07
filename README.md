@@ -6,14 +6,16 @@
 |---|---|---|
 | 基础版使用扫描枪 | [barcode_scanner](robotic_arm/barcode_scanner/) | `scan_barcode.py` 优先选择能响应探测的左臂，其次选择右臂，两侧均无响应时退出 |
 | 视觉倒水 | [视觉子项目](robotic_arm/barcode_scanner/vision/) | `main.py` 使用 RealSense 定位目标并循环执行倒水 |
-| 触觉版抓取水果 | [tactile_fruit_grasp](robotic_arm/tactile_fruit_grasp/) | `revo2_adaptive_grasp.py` 包含触觉控制与机械臂动作。`grapes.py` 单独调用右臂预设动作 |
+| 触觉版抓取水果 | [tactile_fruit_grasp](robotic_arm/tactile_fruit_grasp/) | `revo2_adaptive_grasp.py` 包含触觉控制与机械臂动作。`move_right_arm_to_fruit_waypoint.py` 单独调用右臂预设动作 |
 
 各示例共用 [机械臂驱动](robotic_arm/robotic_arm_package/)，其中包含 Linux 和 Windows 的 RM_Base 原生库。请下载完整仓库，保留各示例与驱动的相对目录结构。
 
 ## 其他脚本
 
-- 基础版目录还提供抓纸（`paper.py`）、手势（`gesture.py`）、预设点位倒水（`water.py`）、写字（`write.py`）、指示动作（`led.py`）和腕部旋转（`wrist_rotate.py`）。[操作手册](robotic_arm/barcode_scanner/operator-guide/)
-- 触觉目录的 `main.py` 会调用右手停止指令，`grapes.py` 只执行一个右臂预设点位。完整水果演示运行 `revo2_adaptive_grasp.py`，共 10 轮。后台任务提前退出时，程序取消后续演示并关闭 Modbus 连接。
+- 基础版目录还提供抓纸（`paper.py`）、手势（`gesture.py`）、预设点位倒水（`water.py`）、写字（`write.py`）、指示动作（`indicator_gestures.py`）和腕部旋转（`wrist_rotate.py`）。[操作手册](robotic_arm/barcode_scanner/operator-guide/)
+- 触觉目录的 `stop_fingers.py` 会调用右手停止指令，`move_right_arm_to_fruit_waypoint.py` 只执行一个右臂预设点位。完整水果演示运行 `revo2_adaptive_grasp.py`，共 10 轮。后台任务提前退出时，程序取消后续演示并关闭 Modbus 连接。
+
+- 触觉目录的 `oscillate_left_arm.py` 演示左臂往返摆动。`revo2_finger_control_via_rm65.py` 经 RM65 的 Modbus 端口 1，从地址 1010 连写 6 个寄存器。常规动作示例的手姿接口从地址 1070 写 3 个寄存器，两者的数据编码不同。
 
 ## 安装依赖
 

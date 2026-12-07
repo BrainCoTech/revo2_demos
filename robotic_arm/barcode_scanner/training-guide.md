@@ -12,7 +12,7 @@
 | 2 | 第 2 章 | 25 min | 看懂 6 个数字、两种运动、手指寄存器 |
 | 3 | §3.1~§3.3 | 40 min | 能读懂 motion.py 骨架 |
 | 4 | 第 4 章 | 25 min | 知道改 yaml 要重启进程 |
-| 5 | §5.2 paper.py + §5.4 led.py | 40 min | 跑通最短的两个脚本 |
+| 5 | §5.2 paper.py + §5.4 indicator_gestures.py | 40 min | 跑通最短的两个脚本 |
 | 6 | §9.2、§9.3 | 35 min | 动手加一个方法 |
 
 **完整 3 天路线（要能独立改造）**：第 1 天读 1~4 章并做练习 1；第 2 天读 5、6 章，六个脚本各跑一遍并在 `Movel_Cmd` 处打断点看调用顺序，做练习 2、3；第 3 天读 7、8、10、11 章，理解视觉链路与标定数学，做练习 4、5。
@@ -25,7 +25,7 @@
 
 ```text
 应用层（谁会动）
-  paper.py / scan_barcode.py / water.py / led.py / write.py / gesture.py / wrist_rotate.py
+  paper.py / scan_barcode.py / water.py / indicator_gestures.py / write.py / gesture.py / wrist_rotate.py
         │  只调用语义化方法名，如 hand.move_paper1()
         ▼
 控制层（怎么动）
@@ -182,7 +182,7 @@ motion.py 只有三块：模块级配置（1-53）、`class ArmHand`（54-420）
 
 | 分组 | 方法 | 行号 | 速度 | 特点 |
 | --- | --- | --- | --- | --- |
-| 手指 | `finger_control`、`loose_ball` | 72-109 | - | 唯一写寄存器的入口 |
+| 手指 | `finger_control`、`set_release_pose` | 72-109 | - | 唯一写寄存器的入口 |
 | 抓纸 | `move_paper1~4` | 112-134 | `ArmVelocity`=40 | 左臂分支全部指向 `MiddlePoseLeft` |
 | 扫描 | `scan_barcode2~4` | 136-152 | 左 25 / 右 30 | 左右位姿完全不同 |
 | 倒水 | `water`、`water1~3` | 154-176 | 左 25 / 右 20 | 位姿共用，只差速度 |
@@ -322,7 +322,7 @@ ArmVelocity = settings_config['ArmVelocity']                                    
 
 ### 5.1 公共骨架（五份逐字重复）
 
-`scan_barcode/water/led/write/gesture` 共用同一段约 100 行样板（scan_barcode.py:17-98、water.py:17-99、led.py:17-99、write.py:17-99、gesture.py:17-98）：
+`scan_barcode/water/led/write/gesture` 共用同一段约 100 行样板（scan_barcode.py:17-98、water.py:17-99、indicator_gestures.py:17-99、write.py:17-99、gesture.py:17-98）：
 
 ```text
 Robot.__init__
@@ -354,18 +354,18 @@ while True:
 ```text
 __main__(157-159) → Robot() → detect_arm_type() → robot_init()
   └─ scan_barcode()(100-106) 按 arm_type 分发
-       ├─ scan_barcode_left()(108-130)   loose_ball → input → finger_scan_barcode → input → 循环
+       ├─ scan_barcode_left()(108-130)   set_release_pose → input → finger_scan_barcode → input → 循环
        └─ scan_barcode_right()(132-154)  与左臂逐行相同，只是对象换成 right
 ```
 
-特有写法：两个 `scan_barcode_*` 方法体 22 行里 22 行重复（108-130 与 132-154），只差 `left_arm_hand`/`right_arm_hand`；节奏靠 `sleep(3)`（停留）+ `sleep(1)`（手指开合）硬编码，改节奏必须改代码；没有退出条件，`Ctrl+C` 是唯一出口，中途退出时手指可能停在"捏住"状态，所以下次启动第一件事是 `loose_ball()`（109、133 行）——这是作者有意的复位设计。
+特有写法：两个 `scan_barcode_*` 方法体 22 行里 22 行重复（108-130 与 132-154），只差 `left_arm_hand`/`right_arm_hand`；节奏靠 `sleep(3)`（停留）+ `sleep(1)`（手指开合）硬编码，改节奏必须改代码；没有退出条件，`Ctrl+C` 是唯一出口，中途退出时手指可能停在"捏住"状态，所以下次启动第一件事是 `set_release_pose()`（109、133 行）——这是作者有意的复位设计。
 
-### 5.4 water.py / led.py：把节奏写在调用顺序里
+### 5.4 water.py / indicator_gestures.py：把节奏写在调用顺序里
 
 `water()`（101-119）用"位姿 + 手指"交替形成语义，一次跑完：
 
 ```text
-loose_ball → water → finger_water        # 松手、到杯子上方、张开手指
+set_release_pose → water → finger_water        # 松手、到杯子上方、张开手指
 input(...)                             # 人工确认对准
 water1 → water2 → sleep(3)               # 下降、倾倒并保持 3 秒
 water3 → input(...) → finger_water2     # 抬起、确认、换出水手势
@@ -374,7 +374,7 @@ water → (结束)                           # 回到起点
 
 `led()`（101-123）是唯一有"展示节奏"的脚本：`finger_led1 → led2 → finger_led2 → sleep(1) → led3 → finger_led3 → sleep(1) → led4 → sleep(4) → led3 → finger_led1 → sleep(1) → led5 → led0 → sleep(4)`。`sleep(4)` 是"保持显示"给观众看的业务语义，不是等机械臂。
 
-两个脚本的共同优点：都用 `hand = ... if self.arm_type=='left' else ...`（water.py:103、led.py:103）拿当前臂，并加一句 `if hand is None: print(...); return` 兜底——这是全项目**唯一有防御性检查**的地方。生命周期不同：`led.py:126-130` 是 `while True: robot.led(); time.sleep(1)`，`water.py:122-124` 只跑一次。
+两个脚本的共同优点：都用 `hand = ... if self.arm_type=='left' else ...`（water.py:103、indicator_gestures.py:103）拿当前臂，并加一句 `if hand is None: print(...); return` 兜底——这是全项目**唯一有防御性检查**的地方。生命周期不同：`indicator_gestures.py:126-130` 是 `while True: robot.show_indicator_gestures(); time.sleep(1)`，`water.py:122-124` 只跑一次。
 
 ### 5.5 write.py：11 个 input 停等与点位串联
 
@@ -413,11 +413,11 @@ gesture()(100-104) 按臂型分发
 | paper.py | 26 | 硬编码 `ArmHand('Right')` | 否 | `ArmVelocity`=40 | 2 个 input | 最短链路、无检测 | 单臂单流程 |
 | scan_barcode.py | 159 | HTTP 探测 + 分发 | 是（内嵌节拍） | 左 25 / 右 30 | 2 个 input | 左右方法体全重复 | 循环巡检 |
 | water.py | 124 | HTTP 探测 + 分发 | 否 | 左 25 / 右 20 | 2 个 input | `hand is None` 防御检查 | 有状态动作 |
-| led.py | 130 | HTTP 探测 + 分发 | 是（主循环 + sleep） | 25/30/20/10 | 0 | 用 sleep 表达展示节奏 | 周期演示 |
+| indicator_gestures.py | 130 | HTTP 探测 + 分发 | 是（主循环 + sleep） | 25/30/20/10 | 0 | 用 sleep 表达展示节奏 | 周期演示 |
 | write.py | 152 | HTTP 探测 + 分发 | 否 | `ArmVelocity`=40 | 11 个 input | 多点位串联 + 回基准点 | 示教点位 |
 | gesture.py | 214 | HTTP 探测 + 分发 | 是（无 sleep） | 位姿 60 | 27 个 input | 左右严重不对称 + 死代码 | 手势表演 |
 
-补充一行（不在"六个"里但必须知道）：`wrist_rotate.py`（22 行）不检测臂型，`Arm(RM65, ArmIP)` 直连，用 `Joint_Step_Cmd(num=6, step=±90)` 往复。`wrist_rotate.py:7` 读的是 `'wrist_rotate\settings1.yaml'`，而**仓库里没有 `wrist_rotate` 目录**（只有同名 py 文件），直接运行必然 `FileNotFoundError`——这是快照不全，不是环境问题。**选模板的结论**：快速验证机器抄 paper.py，加循环任务抄 led.py，写需要人工确认的示教流程抄 write.py。
+补充一行（不在"六个"里但必须知道）：`wrist_rotate.py`（22 行）不检测臂型，`Arm(RM65, ArmIP)` 直连，用 `Joint_Step_Cmd(num=6, step=±90)` 往复。`wrist_rotate.py:7` 读的是 `'wrist_rotate\settings1.yaml'`，而**仓库里没有 `wrist_rotate` 目录**（只有同名 py 文件），直接运行必然 `FileNotFoundError`——这是快照不全，不是环境问题。**选模板的结论**：快速验证机器抄 paper.py，加循环任务抄 indicator_gestures.py，写需要人工确认的示教流程抄 write.py。
 
 ## 7. 视觉子项目精读
 

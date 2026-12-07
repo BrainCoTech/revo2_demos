@@ -33,8 +33,6 @@ class Robot:
         
         tasks = []
         try:
-            self.robot_init()
-            self.right_arm_hand.grapes1()
             # 触觉传感器初始化和校准
             await client.touch_sensor_reset(slave_id, 0x1f)  # 重置所有触觉传感器(0x1f = 二进制11111，表示5个传感器)
             await client.touch_sensor_calibrate(slave_id, 0x1f)  # 校准所有触觉传感器
@@ -43,6 +41,10 @@ class Robot:
             # 模块初始化
             # 数据读取模块：从传感器读取数据并维护历史缓冲区
             data_reader = DataReader(client, slave_id, finger_list, force_list, sleep_time, history_len=buffer_length)
+
+            await data_reader.read_sample()
+            self.robot_init()
+            self.right_arm_hand.grapes1()
 
             # 算法模块：处理传感器数据，进行滑动检测和硬度识别
             algorithm = AlgorithmModule(data_reader, slip_model_dir, hardness_model_dir, slip_threshold=0.001)

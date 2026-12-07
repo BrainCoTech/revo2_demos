@@ -92,7 +92,7 @@ class Robot:
             self.scan_barcode_right()
 
     def scan_barcode_left(self):
-        self.left_arm_hand.loose_ball()
+        self.left_arm_hand.set_release_pose()
         input("Confirm the workspace is clear and press Enter to continue: ")
         self.left_arm_hand.finger_scan_barcode()
         input("Confirm the workspace is clear and press Enter to continue: ")
@@ -116,7 +116,7 @@ class Robot:
             time.sleep(1)
 
     def scan_barcode_right(self):
-        self.right_arm_hand.loose_ball()
+        self.right_arm_hand.set_release_pose()
         input("Confirm the workspace is clear and press Enter to continue: ")
         self.right_arm_hand.finger_scan_barcode()
         input("Confirm the workspace is clear and press Enter to continue: ")

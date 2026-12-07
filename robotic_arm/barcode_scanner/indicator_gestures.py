@@ -84,7 +84,7 @@ class Robot:
                 print(f"右臂初始化失败: {e}")
                 raise
     
-    def led(self):
+    def show_indicator_gestures(self):
         """根据机械臂类型自动执行相应的LED控制"""
         hand = self.left_arm_hand if self.arm_type == 'left' else self.right_arm_hand
         if hand is None:
@@ -112,5 +112,5 @@ class Robot:
 if __name__ == "__main__":
     robot = Robot()
     while True:
-        robot.led()
+        robot.show_indicator_gestures()
         time.sleep(1)

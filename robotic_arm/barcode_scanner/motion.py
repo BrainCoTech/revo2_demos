@@ -97,7 +97,7 @@ class ArmHand:
         )
         time.sleep(0.1)  
 
-    def loose_ball(self):
+    def set_release_pose(self):
         if self.hand_side == LeftHandSide:
             finger_data = [1, 100, 1, 1, 1, 1]
             self.finger_control(finger_data)

@@ -13,7 +13,7 @@ class Robot:
         self.right_arm_hand = ArmHand('Right')
     def water(self):
 
-        self.right_arm_hand.loose_ball()
+        self.right_arm_hand.set_release_pose()
         self.right_arm_hand.water()
         self.right_arm_hand.water1()
         input("111")

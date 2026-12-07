@@ -1,6 +1,6 @@
-# led.py 操作手册
+# indicator_gestures.py 操作手册
 
-> `led.py` 让机械臂带灵巧手循环播放一组「指示/点按」动作：手指姿势和手臂位置交替变化，用 `time.sleep` 控制节奏。适合新手第一次验证「臂 + 手」能不能一起动，接线正常的话 5 分钟能跑起来。
+> `indicator_gestures.py` 让机械臂带灵巧手循环播放一组「指示/点按」动作：手指姿势和手臂位置交替变化，用 `time.sleep` 控制节奏。适合新手第一次验证「臂 + 手」能不能一起动，接线正常的话 5 分钟能跑起来。
 
 ## 1. 这个脚本能做什么
 
@@ -37,7 +37,7 @@ pip install pyyaml requests
 
 必须同时存在：
 
-1. `robotic_arm/barcode_scanner\led.py`
+1. `robotic_arm/barcode_scanner\indicator_gestures.py`
 2. `robotic_arm/barcode_scanner\motion.py`
 3. `robotic_arm/barcode_scanner\settings.yaml`（要有 `led2`、`led3`、`led4`、`led5`、`led0` 五个键）
 4. `robotic_arm/barcode_scanner\robotic_arm_package\` 目录（SDK，不要改）
@@ -61,7 +61,7 @@ ping 192.168.1.18
 3. 运行：
 
 ```powershell
-python led.py
+python indicator_gestures.py
 ```
 
 4. 正常情况下控制台会打印：
@@ -94,7 +94,7 @@ python led.py
 
 ## 5. 动作流程拆解
 
-`led()` 一轮的完整顺序（讲的就是 `led.py` 第 109~123 行）：
+`led()` 一轮的完整顺序（讲的就是 `indicator_gestures.py` 第 109~123 行）：
 
 | 步 | 代码 | 机械臂/手实际做什么 | 位姿键 / 速度 |
 | --- | --- | --- | --- |
@@ -114,16 +114,16 @@ python led.py
 | 14 | `hand.led0()` | 移到 `led0` 位姿，一轮结束 | `led0`，左 v=25 / 右 **v=30** |
 | 15 | `time.sleep(4)` | 停 4 秒 | — |
 
-一轮结束后 `led.py` 的入口处还有 `time.sleep(1)`，然后 `while True` 重新从第 1 步开始。
+一轮结束后 `indicator_gestures.py` 的入口处还有 `time.sleep(1)`，然后 `while True` 重新从第 1 步开始。
 
 补充说明：
 
-- 位姿键 `led`（坐标为 `[-0.294, -0.003, 0.049, 2.405, 1.455, 0.709]`）在 `motion.py` 里虽然有对应方法 `led()`，但 `led.py` **没有调用**它，改这个键不会影响视觉效果。
+- 位姿键 `led`（坐标为 `[-0.294, -0.003, 0.049, 2.405, 1.455, 0.709]`）在 `motion.py` 里虽然有对应方法 `led()`，但 `indicator_gestures.py` **没有调用**它，改这个键不会影响视觉效果。
 - 全部 5 个位姿的左右臂用的是同一套坐标，**只有速度不同**：左臂 25（`led0` 也是 25），右臂 20（`led0` 是 30）。
 
 ## 6. 函数逐个说明
 
-### 6.1 `led.py` 中 `Robot` 类的方法
+### 6.1 `indicator_gestures.py` 中 `Robot` 类的方法
 
 | 函数名 | 作用 | 参数 | 新手注意点 |
 | --- | --- | --- | --- |
@@ -148,13 +148,13 @@ python led.py
 
 ## 7. 想改动作/调参数怎么办
 
-1. **改停留节奏**：改 `led.py` 里的 `time.sleep(1)`、`time.sleep(4)`。三个 1 秒 + 两个 4 秒 = 一轮 11 秒（不含运动时间）。想让演示更慢就把数字调大。
-2. **改一轮结束的间隔**：`led.py` 末尾入口处的 `time.sleep(1)` 控制两轮之间的间隔。
-3. **只跑一轮**：把 `led.py` 里 `while True:` 改成 `for _ in range(1):`，或直接把 `while True:` 和下面的 `time.sleep(1)` 去掉。
+1. **改停留节奏**：改 `indicator_gestures.py` 里的 `time.sleep(1)`、`time.sleep(4)`。三个 1 秒 + 两个 4 秒 = 一轮 11 秒（不含运动时间）。想让演示更慢就把数字调大。
+2. **改一轮结束的间隔**：`indicator_gestures.py` 末尾入口处的 `time.sleep(1)` 控制两轮之间的间隔。
+3. **只跑一轮**：把 `indicator_gestures.py` 里 `while True:` 改成 `for _ in range(1):`，或直接把 `while True:` 和下面的 `time.sleep(1)` 去掉。
 4. **改位姿（手臂到哪）**：改 `settings.yaml` 里 `led2`、`led3`、`led4`、`led5`、`led0` 下面的 6 个数，顺序 `[x, y, z, rx, ry, rz]`，位置单位米、姿态单位弧度。
 5. **改速度**：只能改 `motion.py` 中 `def led2` / `led3` / `led4` / `led5` / `led0` 里的 `v=25` 或 `v=20`（1~100，越小越慢）。
 6. **改手指姿势**：改 `motion.py` 中 `finger_led1` / `finger_led2` / `finger_led3` 里的 6 个数，0=张开、100=闭合。
-7. **调整顺序或增删步骤**：直接改 `led.py` 的 `led()` 里的调用顺序，注意每个动作之间加上需要的 `time.sleep`。
+7. **调整顺序或增删步骤**：直接改 `indicator_gestures.py` 的 `led()` 里的调用顺序，注意每个动作之间加上需要的 `time.sleep`。
 
 ## 8. 常见报错与解决
 

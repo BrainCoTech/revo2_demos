@@ -689,7 +689,7 @@ class ArmHand:
             finger_data = [500, 990, 990, 990, 400, 400]
             self.finger_control(finger_data)
 
-    def loose_ball(self):
+    def set_release_pose(self):
         if self.hand_side == LeftHandSide:
             finger_data = [1, 100, 1, 1, 1, 1]
             self.finger_control(finger_data)
@@ -1069,15 +1069,20 @@ class ArmHand:
         finger_data = [100, 0, 100, 100, 100, 100]
         self.finger_control(finger_data)
 
+    def _move_fruit_waypoint(self, pose):
+        status = self.arm.Movel_Cmd(pose=pose, v=30, r=0, trajectory_connect=0, block=True)
+        if status != 0:
+            raise RuntimeError(f"Fruit waypoint motion failed with status {status}")
+
     def grapes1(self):
-        self.arm.Movel_Cmd(pose=grapes1, v=30, r=0, trajectory_connect=0, block=True)
+        self._move_fruit_waypoint(grapes1)
     def grapes2(self):
-        self.arm.Movel_Cmd(pose=grapes2, v=30, r=0, trajectory_connect=0, block=True)
+        self._move_fruit_waypoint(grapes2)
     def grapes3(self):
-        self.arm.Movel_Cmd(pose=grapes3, v=30, r=0, trajectory_connect=0, block=True)
+        self._move_fruit_waypoint(grapes3)
     def grapes4(self):
-        self.arm.Movel_Cmd(pose=grapes4, v=30, r=0, trajectory_connect=0, block=True)
+        self._move_fruit_waypoint(grapes4)
     def grapes5(self):
-        self.arm.Movel_Cmd(pose=grapes5, v=30, r=0, trajectory_connect=0, block=True)
+        self._move_fruit_waypoint(grapes5)
     def grapes55(self):
-        self.arm.Movel_Cmd(pose=grapes55, v=30, r=0, trajectory_connect=0, block=True)
+        self._move_fruit_waypoint(grapes55)

@@ -32,7 +32,7 @@ d:\text\2ndHandDemo\
     ├── paper.py                 # 场景：抓取纸巾/A4 纸四步流程（默认左臂，可选右臂）
     ├── scan_barcode.py               # 场景：扫描循环动作（含双臂线程并发）
     ├── water.py                 # 场景：倒水流程（仅实现右臂）
-    ├── led.py                   # 场景：LED 指示动作序列
+    ├── indicator_gestures.py                   # 场景：LED 指示动作序列
     ├── write.py                 # 场景：臂带手写字（握笔 → 横竖撇捺点 → 收笔）
     ├── wrist_rotate.py          # 实验：末端关节 ±90° 旋转（独立配置，配置缺失）
     ├── robotic_arm_package/     # 睿尔曼官方 Python SDK（6188 行，勿改）
@@ -125,7 +125,7 @@ pip install pyyaml requests
 | `led / led0 / led2~led5` | LED 指示动作位姿 |
 | `gesture1 / gesture2` | 右臂两种手势抬手位姿 |
 | `finger_gesture1~12` | 12 种手势手指姿态：单指点、内收、两指夹/捏、鼠标、兔子头、三指捏、托夹、食指弹、中指弹、弯钩、666 |
-| `finger_reset / finger_close / finger_ball / loose_ball` | 全张开 / 全闭合 / 抓球 / 松手 |
+| `finger_reset / finger_close / finger_ball / set_release_pose` | 全张开 / 全闭合 / 抓球 / 松手 |
 | `finger_scan_barcode / finger_scan_barcode1` | 扫描时的捏合与张开 |
 | `finger_led1~3`、`finger_paper` | 各场景配套的手指姿态预设 |
 | `finger_pen()` | 握笔手指姿态（拇指与食指夹笔杆、中指托住），写字全程保持 |
@@ -159,7 +159,7 @@ pip install pyyaml requests
 
 ### 5.3 场景层脚本
 
-五个脚本（`gesture.py` / `led.py` / `scan_barcode.py` / `water.py` / `write.py`）共享同一段约 100 行的样板代码：
+五个脚本（`gesture.py` / `indicator_gestures.py` / `scan_barcode.py` / `water.py` / `write.py`）共享同一段约 100 行的样板代码：
 
 - `load_settings()`：按 `2ndHandDemo/2ndHandDemo/settings.yaml` → `./settings.yaml` → `../settings.yaml` → `settings.yaml` 顺序探测配置文件；
 - `test_arm_connection(ip)`：`requests.get("http://{ip}/", timeout=2)`，状态码 200 判定在线；
@@ -175,7 +175,7 @@ pip install pyyaml requests
 | `paper.py` | 26 | 默认左臂，可选右臂 | 松手 → `paper1` → 回车 → `paper2` → `finger_paper()` → `paper3` → `paper4` |
 | `scan_barcode.py` | 159 | 自动检测 | 左/右扫描循环（`scan_barcode2/3/4` + 手指开合 + 3 秒停留） |
 | `water.py` | 124 | 自动适配 | 松手 → `water` → 抓握 → `water1/2` → 3 秒 → `water3` → 回车 → 松指 → 回 `water` |
-| `led.py` | 130 | 自动适配 | LED 动作 + 手指姿态交替，配合 `sleep` 形成节奏 |
+| `indicator_gestures.py` | 130 | 自动适配 | LED 动作 + 手指姿态交替，配合 `sleep` 形成节奏 |
 | `write.py` | 210 | 自动适配 | 握笔 → 起笔位 → 横/竖/撇/捺/点 → 收笔 → 松笔；每笔之间自动抬笔，任一位姿未标定时抛出键名提示 |
 | `wrist_rotate.py` | 22 | 单臂 | 末端关节 `Joint_Step_Cmd(num=6, step=±90)` 往复；依赖 `wrist_rotate/settings1.yaml`（仓库中不存在） |
 
@@ -210,7 +210,7 @@ pip install pyyaml requests
 | --- | --- | --- |
 | 高 | `wrist_rotate.py` 第 5 行 | 依赖的 `wrist_rotate\settings1.yaml` 不在仓库中，脚本不可直接运行 |
 | 中 | `motion.py` `finger_control()` | 先把入参两两对调生成 `adjusted_data` 再写入，但 0–100 越界校验仍针对原始 `finger_data`；且 `num=3`（3 个寄存器 / 6 字节）承载 6 个手指值的打包约定没有任何注释，日后调整手指顺序或数量极易错位 |
-| 中 | `gesture.py` / `led.py` / `scan_barcode.py` / `water.py` | `detect_arm_type()` 在两侧 IP 均不可达时返回 `None`，`robot_init()` 静默落入 `else` 分支去初始化右臂，错误被掩盖 |
+| 中 | `gesture.py` / `indicator_gestures.py` / `scan_barcode.py` / `water.py` | `detect_arm_type()` 在两侧 IP 均不可达时返回 `None`，`robot_init()` 静默落入 `else` 分支去初始化右臂，错误被掩盖 |
 | 低 | 多处 | `time.sleep` 魔法数字（1/3/4 秒）、寄存器地址魔法数字（901 / 1070）、设备地址（126 / 127）散落在代码中，未集中定义 |
 | 低 | 工程化 | 无 `requirements.txt`、无 `README`、无测试、无 Git、无错误码统一处理 |
 
@@ -253,6 +253,6 @@ pip install pyyaml requests
 | v1.5 | 2026-11-30 | 新增写字场景：`write.py`（握笔 → 起笔位 → 横竖撇捺点 → 收笔 → 松笔，支持单独调用某一笔）；`motion.py` 增加 10 个写字相关方法（`finger_pen`、`write_to_start/lift/to_end`、`write_stroke`、`write_heng/shu/pie/na/dian`、`_write_move`）；`settings.yaml` 新增 14 个写字键（`writeVelocity`、`writeStart/Lift/End`、五笔的 `Start/End`），**值全部留空待标定** |
 | v1.4 | 2026-11-30 | 裁剪 `settings.yaml`：按 `motion.py` 实际读取的键从 55 个精简到 28 个（369 → 179 行），删除 `NextPoseRight`/`Then*PoseRight`/`EndPoseRight`/`InitialPoseLeft`/`ENDPoseLeft`/`MiddlePoseRight`/`ArmVelocityFire`/`dumbbell*`/`grapes*`/`scan_barcode1/5/6`/`scan_barcode35`/`scan_barcodeR1`/`scan_barcodeR35`/`xuan`/`led1`/`led6`；保留键的值与顺序经脚本校验完全一致，原文件备份为 `settings.yaml.bak` |
 | v1.3 | 2026-11-30 | 修复 `motion.py` 配置加载：改用 `__file__` 定位 `settings.yaml` 并显式 UTF-8 打开，任意工作目录均可运行（原硬编码相对路径在 `2ndHandDemo\2ndHandDemo` 目录下直接运行会 `FileNotFoundError`）；同步更新 §7 运行说明与 §8 风险清单 |
-| v1.2 | 2026-11-30 | 代码瘦身：`motion.py` 665 → 343 行，`ArmHand` 由 76 个方法精简到 44 个（删除 32 个无调用方法与 21 个无效配置读取：`NextPoseRight`、`Then*PoseRight`、`EndPoseRight`、`InitialPoseLeft`、`ENDPoseLeft`、`MiddlePoseRight`、`dumbbell*`、`scan_barcode1/5/6`、`xuan`、`led1/6` 等），另清理 90 行注释死代码；`led.py` / `water.py` 合并左右臂重复分支并修复左臂引用错误；4 个场景脚本清理无用 import 与注释；同步更新本文档的方法表、行数与风险清单 |
+| v1.2 | 2026-11-30 | 代码瘦身：`motion.py` 665 → 343 行，`ArmHand` 由 76 个方法精简到 44 个（删除 32 个无调用方法与 21 个无效配置读取：`NextPoseRight`、`Then*PoseRight`、`EndPoseRight`、`InitialPoseLeft`、`ENDPoseLeft`、`MiddlePoseRight`、`dumbbell*`、`scan_barcode1/5/6`、`xuan`、`led1/6` 等），另清理 90 行注释死代码；`indicator_gestures.py` / `water.py` 合并左右臂重复分支并修复左臂引用错误；4 个场景脚本清理无用 import 与注释；同步更新本文档的方法表、行数与风险清单 |
 | v1.1 | 2026-11-30 | 项目删除 `main.py`、`hand.py`、`vibration.py`：移除三者的目录条目与入口脚本行、移除 `keyboard` 依赖与键盘交互说明、新增死代码清单（§8）、安全提示改为「全部脚本无自动急停」；同时修正 v1.0 中「`adjusted_data` 未被使用」的错误结论 |
 | v1.0 | 2026-11-30 | 初版：目录结构、技术栈、四层架构、核心模块、执行链路、运行方式、风险与改进建议 |

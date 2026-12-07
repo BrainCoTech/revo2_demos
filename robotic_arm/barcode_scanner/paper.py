@@ -6,7 +6,7 @@ from motion import ArmHand
 def pinch_paper(side):
     hand = ArmHand(side.title())
     label = {"left": "左", "right": "右"}[side]
-    hand.loose_ball()
+    hand.set_release_pose()
     hand.move_paper1()
     input(f"确认{label}臂预抓取位置后，按回车移动到抓取位：")
     hand.move_paper2()
@@ -15,7 +15,7 @@ def pinch_paper(side):
     hand.move_paper1()
     hand.move_paper3()
     hand.move_paper4()
-    hand.loose_ball()
+    hand.set_release_pose()
 
 
 if __name__ == "__main__":
