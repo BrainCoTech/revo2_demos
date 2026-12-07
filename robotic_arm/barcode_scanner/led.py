@@ -1,11 +1,10 @@
-from pathlib import Path
-import time
-import yaml
-import requests
-from robotic_arm_package.robotic_arm import *
-from motion import ArmHand
-import threading
 import os
+import time
+
+import requests
+import yaml
+
+from motion import ArmHand
 
 class Robot:
     def __init__(self):
@@ -19,7 +18,7 @@ class Robot:
         """加载配置文件"""
         try:
             possible_paths = [
-                str(Path(__file__).with_name('settings.yaml')),
+                '2ndHandDemo/2ndHandDemo/settings.yaml',
                 './settings.yaml',
                 '../settings.yaml',
                 'settings.yaml'
@@ -27,7 +26,7 @@ class Robot:
             
             for path in possible_paths:
                 if os.path.exists(path):
-                    with open(path, 'r') as file:
+                    with open(path, 'r', encoding='utf-8') as file:
                         settings = yaml.safe_load(file)
                         print(f"成功加载配置文件: {path}")
                         return settings
@@ -101,60 +100,31 @@ class Robot:
     
     def led(self):
         """根据机械臂类型自动执行相应的LED控制"""
+        hand = self.left_arm_hand if self.arm_type == 'left' else self.right_arm_hand
+        if hand is None:
+            print(f"{self.arm_type}臂未初始化!")
+            return
+
         print(f"执行{self.arm_type}臂LED控制")
-        if self.arm_type == 'left':
-            self.led_left()
-        else:
-            self.led_right()
-    
-    def led_right(self):
-        """右臂LED控制"""
-        if self.right_arm_hand is None:
-            print("右臂未初始化!")
-            return
-            
-        print("执行右臂LED控制")
-        self.right_arm_hand.finger_led1()
-        self.right_arm_hand.led2()
-        self.right_arm_hand.finger_led2()
+        hand.finger_led1()
+        hand.led2()
+        hand.finger_led2()
         time.sleep(1)
-        self.right_arm_hand.led3()
-        self.right_arm_hand.finger_led3()
+        hand.led3()
+        hand.finger_led3()
         time.sleep(1)
-        self.right_arm_hand.led4()
+        hand.led4()
         time.sleep(4)
-        self.right_arm_hand.led3()
-        self.right_arm_hand.finger_led1()
+        hand.led3()
+        hand.finger_led1()
         time.sleep(1)
-        self.right_arm_hand.led5()
-        self.right_arm_hand.led0()
+        hand.led5()
+        hand.led0()
         time.sleep(4)
-        
-    def led_left(self):
-        """左臂LED控制"""
-        if self.left_arm_hand is None:
-            print("左臂未初始化!")
-            return
-            
-        print("执行左臂LED控制")
-        self.right_arm_hand.finger_led1()
-        self.right_arm_hand.led2()
-        self.right_arm_hand.finger_led2()
-        time.sleep(1)
-        self.right_arm_hand.led3()
-        self.right_arm_hand.finger_led3()
-        time.sleep(1)
-        self.right_arm_hand.led4()
-        time.sleep(4)
-        self.right_arm_hand.led3()
-        self.right_arm_hand.finger_led1()
-        time.sleep(1)
-        self.right_arm_hand.led5()
-        self.right_arm_hand.led0()
-        time.sleep(4)
+
 
 if __name__ == "__main__":
     robot = Robot()
     while True:
-        robot.led()  
-        time.sleep(1) 
+        robot.led()
+        time.sleep(1)

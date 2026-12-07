@@ -1,0 +1,7 @@
+numpy
+opencv-python
+scipy
+PyYAML
+pyrealsense2
+ultralytics
+requests

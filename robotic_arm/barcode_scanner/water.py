@@ -1,11 +1,10 @@
-from pathlib import Path
-import time
-import yaml
-import requests
-from robotic_arm_package.robotic_arm import *
-from motion import ArmHand
-import threading
 import os
+import time
+
+import requests
+import yaml
+
+from motion import ArmHand
 
 class Robot:
     def __init__(self):
@@ -19,7 +18,7 @@ class Robot:
         """加载配置文件"""
         try:
             possible_paths = [
-                str(Path(__file__).with_name('settings.yaml')),
+                '2ndHandDemo/2ndHandDemo/settings.yaml',
                 './settings.yaml',
                 '../settings.yaml',
                 'settings.yaml'
@@ -27,7 +26,7 @@ class Robot:
             
             for path in possible_paths:
                 if os.path.exists(path):
-                    with open(path, 'r') as file:
+                    with open(path, 'r', encoding='utf-8') as file:
                         settings = yaml.safe_load(file)
                         print(f"成功加载配置文件: {path}")
                         return settings
@@ -100,26 +99,25 @@ class Robot:
                 print(f"右臂初始化失败: {e}")
     
     def water(self):
-        """根据机械臂类型自动执行相应的LED控制"""
-        print(f"执行{self.arm_type}臂LED控制")
-        if self.arm_type == 'left':
-            self.water_left()
-        else:
-            self.water_right()
+        """根据机械臂类型执行倒水动作"""
+        hand = self.left_arm_hand if self.arm_type == 'left' else self.right_arm_hand
+        if hand is None:
+            print(f"{self.arm_type}臂未初始化!")
+            return
 
-    def water_right(self):
-
-        self.right_arm_hand.loose_ball()
-        self.right_arm_hand.water()
-        self.right_arm_hand.finger_water()
+        print(f"执行{self.arm_type}臂倒水动作")
+        hand.loose_ball()
+        hand.water()
+        hand.finger_water()
         input("111")
-        self.right_arm_hand.water1()
-        self.right_arm_hand.water2()
+        hand.water1()
+        hand.water2()
         time.sleep(3)
-        self.right_arm_hand.water3()
+        hand.water3()
         input("111")
-        self.right_arm_hand.finger_water2()
-        self.right_arm_hand.water()
+        hand.finger_water2()
+        hand.water()
+
 
 if __name__ == "__main__":
     robot = Robot()

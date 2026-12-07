@@ -1,0 +1,101 @@
+HandSide: Right
+RoboticArmIP: 192.168.1.18
+Model: YOLO-Seg
+ArmVelocity: 20
+ 
+DetectClasses: ['bottle', 'cup']
+
+GrabBottleArmOrientation:
+- 0.997
+- 1.507
+- -1.037
+GrabCupArmOrientation:
+- 0.997
+- 1.507
+- -1.037
+GrabAppleArmOrientation:
+- 2.096
+- 1.455
+- 0.104
+
+BottleApproachPositionBias:
+- 0.02
+- 0.20
+- 0.045
+BottleGrabPositionBias:
+- 0.018
+- 0.16
+- 0.047
+BottlePourPositionBias:
+- -0.07
+- 0.16
+- 0.35
+BottleGrabFingerData: [10, 100, 70, 70, 65, 55]
+
+CupApproachPositionBias:
+- 0.02
+- 0.21
+- 0.04
+CupGrabPositionBias:
+- 0.02
+- 0.12
+- 0.04
+CupMouthPositionBias:
+- 0.02
+- -0.1
+- 0.25
+CupGrabFingerData: [10, 100, 25, 40, 30, 20]
+
+AppleApproachPositionBias:
+- -0.01
+- 0.21
+- 0.047
+AppleGrabPositionBias:
+- -0.01
+- 0.12
+- 0.047
+AppleUpPositionBias:
+- -0.01
+- 0.12
+- 0.08
+AppleMouthPositionBias:
+- -0.07
+- -0.1
+- 0.25
+AppleGrabFingerData: [10, 100, 30, 30, 20, 20]
+
+InitialJoint:
+- 0
+- 0
+- 70
+- 0
+- 100
+- 0
+RecognizeObjPose:
+- -0.267
+- 0.205
+- 0.206
+- -3.09
+- 1.059
+- 1.554
+ZeroJoint:
+- 0
+- 0
+- 0
+- 0
+- 0
+- 0
+eye_hand_rotation_matrix:
+- - 0.021996444420564476
+  - 0.9980630651665451
+  - -0.05819170373183649
+- - -0.9997505088855095
+  - 0.02173292794408166
+  - -0.005157501928463787
+- - -0.0038828360791775852
+  - 0.05829063212333674
+  - 0.998292104441703
+eye_hand_translation_vector:
+- - -0.08994117710754419
+  - 0.04528090832690884
+  - 0.017175349474285437
