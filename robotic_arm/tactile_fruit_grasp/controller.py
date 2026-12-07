@@ -119,8 +119,10 @@ class TactileGraspController:
         elif len(position) != num_of_fingers:
             raise ValueError("position must be equal of number of fingers")
         else:
-            position_all = position.insert(1, int(thumb_lr_pos)) + [0] * (5 - num_of_fingers)
+            position_all = (position[:1] + [int(thumb_lr_pos)] + position[1:]) + [0] * (5 - num_of_fingers)
         speed_list = [int(speed), int(speed)*2, int(speed), int(speed)*2] + [int(speed)] * 2
+        self.contacted = False
+        self.current_set = False
         self.current_ctrl_list = [(i>0)-(i<0) for i in position_all]
 
         # -------- Thumb_LR 位置控制 --------
@@ -138,8 +140,10 @@ class TactileGraspController:
         elif len(position) != num_of_fingers:
             raise ValueError("position must be equal of number of fingers")
         else:
-            position_all = position.insert(1, int(thumb_lr_pos)) + [0] * (5 - num_of_fingers)
+            position_all = (position[:1] + [int(thumb_lr_pos)] + position[1:]) + [0] * (5 - num_of_fingers)
         speed_list = [int(speed), int(speed)*2, int(speed), int(speed)*2] + [int(speed)] * 2
+        self.contacted = False
+        self.current_set = False
         self.current_ctrl_list = [(i>0)-(i<0) for i in position_all]
 
         # -------- Thumb_LR 位置控制 --------
@@ -157,8 +161,10 @@ class TactileGraspController:
         elif len(position) != num_of_fingers:
             raise ValueError("position must be equal of number of fingers")
         else:
-            position_all = position.insert(1, int(thumb_lr_pos)) + [0] * (5 - num_of_fingers)
+            position_all = (position[:1] + [int(thumb_lr_pos)] + position[1:]) + [0] * (5 - num_of_fingers)
         speed_list = [int(speed), int(speed)*2, int(speed), int(speed)*2] + [int(speed)] * 2
+        self.contacted = False
+        self.current_set = False
         self.current_ctrl_list = [(i>0)-(i<0) for i in position_all]
 
         # -------- Thumb_LR 位置控制 --------

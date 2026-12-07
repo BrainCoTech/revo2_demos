@@ -107,8 +107,8 @@ class AlgorithmModule:
                 contact_info[finger] = {"force": int(latest)}
 
         """简单 sliding 判断模型"""
-        avg_force = np.mean(data, axis=0)
-        var_force = np.var(data.reshape((data.shape[0], -1)), axis=0)
+        # Use temporal variance of the normal-force channel for each finger.
+        var_force = np.var(data[:, :, 0], axis=0)
 
         for i, finger in enumerate(self.finger_names):
             latest = data[-1, i, 1]

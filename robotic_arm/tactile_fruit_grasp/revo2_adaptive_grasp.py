@@ -20,7 +20,7 @@ class Robot:
     def __init__(self):
         self.left_arm_hand = None
         self.right_arm_hand = None
-        self.robot_init()
+
         
     def robot_init(self):
         # self.left_arm_hand = ArmHand('Left')
@@ -28,12 +28,13 @@ class Robot:
             
     async def main(self):
         #初始化
-        self.right_arm_hand.grapes1()
         # 初始化Revo2设备连接
         client, slave_id = await open_modbus_revo2()  # 建立与Revo2设备的Modbus通信连接
         
         tasks = []
         try:
+            self.robot_init()
+            self.right_arm_hand.grapes1()
             # 触觉传感器初始化和校准
             await client.touch_sensor_reset(slave_id, 0x1f)  # 重置所有触觉传感器(0x1f = 二进制11111，表示5个传感器)
             await client.touch_sensor_calibrate(slave_id, 0x1f)  # 校准所有触觉传感器

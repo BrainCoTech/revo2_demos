@@ -42,7 +42,6 @@ class Eye:
         self.obj_border_buffer = {}
         self.obj_border_avg = {}
         self.obj_border_avg_stable = {}
-        self.stop_thread_image_stream = False
         self.classes = DetectClasses
         self.classes_id = [k for k, v in DetectClassesPairs.items() if v in DetectClasses]
 
@@ -63,18 +62,6 @@ class Eye:
         config.enable_stream(rs.stream.depth, self.border_x, self.border_y, rs.format.z16, self.fps)
         config.enable_stream(rs.stream.color, self.border_x, self.border_y, rs.format.bgr8, self.fps)
 
-        # ====== Start Streams ======
-        profile = self.pipeline.start(config)
-        align_to = rs.stream.color
-        self.align = rs.align(align_to)
-
-        # ====== Get depth Scale ======
-        depth_sensor = profile.get_device().first_depth_sensor()
-        depth_scale = depth_sensor.get_depth_scale()
-        # ====== Get depth Intrinsics ======
-        depth_stream = profile.get_stream(rs.stream.depth)
-        depth_intrinsics = depth_stream.as_video_stream_profile().get_intrinsics()
-
         # Load YOLO-Seg Model
         model_name = settings_config['Model']
         self.yolo_model = YOLO(os.path.join(BASE_DIR, 'model', 'yolo', model_name))
@@ -82,8 +69,19 @@ class Eye:
 
         logger.info(f"Eye Initialization Success")
 
-        thread_image_stream = threading.Thread(target=lambda: self.image_stream())
-        thread_image_stream.start()
+        self.align = rs.align(rs.stream.color)
+        self.shutdown = threading.Event()
+        self.stream_thread = threading.Thread(target=self.image_stream)
+        self.pipeline.start(config)
+        try:
+            self.stream_thread.start()
+        except BaseException:
+            self.pipeline.stop()
+            raise
+
+    def close(self):
+        self.shutdown.set()
+        self.stream_thread.join()
 
     def get_images(self):
         # 获取相机图像流
@@ -106,10 +104,9 @@ class Eye:
 
     def image_stream(self):
 
-        cv2.namedWindow('detection', flags=cv2.WINDOW_NORMAL)
-
         try:
-            while True:
+            cv2.namedWindow('detection', flags=cv2.WINDOW_NORMAL)
+            while not self.shutdown.is_set():
                 self.get_images()
 
                 if not self.depth_image.any() or not self.color_image.any():
@@ -125,7 +122,9 @@ class Eye:
                     cv2.destroyAllWindows()
                     break
         finally:
+            self.shutdown.set()
             self.pipeline.stop()
+            cv2.destroyAllWindows()
 
     def close_to_border(self, obj_border_points):
         # 判断物体边界是否靠近图像边框
@@ -283,6 +282,9 @@ class Eye:
 if __name__ == '__main__':
     eye = Eye()
     eye.obj_detect = True
-    while True:
-        print(eye.obj_coordinate_camera_avg)
-        time.sleep(1. / 30)
+    try:
+        while not eye.shutdown.is_set():
+            print(eye.obj_coordinate_camera_avg)
+            time.sleep(1. / 30)
+    finally:
+        eye.close()

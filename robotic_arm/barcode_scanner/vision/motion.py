@@ -83,6 +83,12 @@ def convert_eyeinhand(eye_coordinate, end_effector_pose):
     return obj_base_coordinates.tolist()
 
 
+def checked_command(command, **kwargs):
+    status = command(**kwargs)
+    if status != 0:
+        raise RuntimeError(f"{command.__name__} failed with status {status}")
+
+
 class ArmHand:
 
     def __init__(self):
@@ -91,14 +97,17 @@ class ArmHand:
         self.device_id = get_device_id(HandSide)
 
         self.arm = Arm(RM65, RoboticArmIP)
-        self.arm.Close_Modbus_Mode(port=1, block=True)
-        self.arm.Set_Modbus_Mode(port=1, baudrate=460800, timeout=20, block=True)
+        checked_command(self.arm.Close_Modbus_Mode, port=1, block=True)
+        checked_command(self.arm.Set_Modbus_Mode, port=1, baudrate=460800, timeout=20, block=True)
 
         self.velocity = ArmVelocity
 
     def calculate_obj_coordinate_hand(self, obj_coordinate_camera_avg):
         obj_coordinate_hand_avg = copy.deepcopy(obj_coordinate_camera_avg)
-        end_effector_pose = np.array(self.arm.Get_Current_Arm_State()[2].copy())
+        state = self.arm.Get_Current_Arm_State()
+        if state[0] != 0:
+            raise RuntimeError(f"Get_Current_Arm_State failed with status {state[0]}")
+        end_effector_pose = np.array(state[2].copy())
         for obj_name, obj_coordinate_camera in obj_coordinate_camera_avg.items():
             obj_coordinate_hand = convert_eyeinhand(obj_coordinate_camera_avg[obj_name], end_effector_pose)
             obj_coordinate_hand_avg[obj_name] = obj_coordinate_hand
@@ -108,7 +117,7 @@ class ArmHand:
     def finger_control(self, finger_data: list):
         finger_data_revo2 = [finger_data[1], finger_data[0], finger_data[3], finger_data[2], finger_data[5], finger_data[4]]
         logger.info(f"finger control: {finger_data_revo2}")
-        self.arm.Write_Registers(port=1, address=1070, num=3, single_data=finger_data_revo2, device=self.device_id, block=True)
+        checked_command(self.arm.Write_Registers, port=1, address=1070, num=3, single_data=finger_data_revo2, device=self.device_id, block=True)
         time.sleep(0.5)
 
     def finger_reset(self):
@@ -118,7 +127,7 @@ class ArmHand:
 
     def move_destination_obj_recognize(self):
         # self.arm.Movej_Cmd(joint=ZeroJoint, v=self.velocity, r=0, trajectory_connect=0, block=True)
-        self.arm.Movej_P_Cmd(pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movej_P_Cmd, pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         self.finger_reset()
 
     def pour_water(self):
@@ -129,30 +138,30 @@ class ArmHand:
         approach_bias = BottleApproachPositionBias.copy()
         approach_position = list(np.array(self.obj_coordinate_hand_avg['bottle']) + np.array(approach_bias))
         approach_pose = approach_position + GrabBottleArmOrientation
-        self.arm.Movej_P_Cmd(pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movej_P_Cmd, pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         # 3. move forward to grab the bottle
         grab_bias = BottleGrabPositionBias.copy()
         grab_position = list(np.array(self.obj_coordinate_hand_avg['bottle']) + np.array(grab_bias))
         grab_pose = grab_position + GrabBottleArmOrientation
-        self.arm.Movel_Cmd(pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         finger_data = BottleGrabFingerData.copy()
         self.finger_control(finger_data)
         # 4. move the bottle above the cup
         pour_bias = BottlePourPositionBias.copy()
         pour_position = list(np.array(self.obj_coordinate_hand_avg['cup']) + np.array(pour_bias))
         pour_pose = pour_position + GrabBottleArmOrientation
-        self.arm.Movel_Cmd(pose=pour_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=pour_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         # 5. rotate the joint to pour water and hold on for a few seconds
-        self.arm.Joint_Step_Cmd(num=6, step=-100, v=20, block=False)
+        checked_command(self.arm.Joint_Step_Cmd, num=6, step=-100, v=20, block=True)
         time.sleep(4)
         # 6. do the step 5 to 1 reversely
-        self.arm.Joint_Step_Cmd(num=6, step=100, v=20, block=False)
+        checked_command(self.arm.Joint_Step_Cmd, num=6, step=100, v=20, block=True)
         time.sleep(3)
-        self.arm.Movel_Cmd(pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         finger_data = [0, 100, 0, 0, 0, 0]
         self.finger_control(finger_data)
-        self.arm.Movel_Cmd(pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
-        self.arm.Movej_P_Cmd(pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movej_P_Cmd, pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         self.finger_reset()
 
     def drink_water(self):
@@ -163,26 +172,26 @@ class ArmHand:
         approach_bias = CupApproachPositionBias.copy()
         approach_position = list(np.array(self.obj_coordinate_hand_avg['cup']) + np.array(approach_bias))
         approach_pose = approach_position + GrabCupArmOrientation
-        self.arm.Movej_P_Cmd(pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movej_P_Cmd, pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         # 3. move forward to grab the cup
         grab_bias = CupGrabPositionBias.copy()
         grab_position = list(np.array(self.obj_coordinate_hand_avg['cup']) + np.array(grab_bias))
         grab_pose = grab_position + GrabCupArmOrientation
-        self.arm.Movel_Cmd(pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         finger_data = CupGrabFingerData.copy()
         self.finger_control(finger_data)
         # 4. move the cup to the mouth
         mouth_bias = CupMouthPositionBias.copy()
         mouth_position = list(np.array(self.obj_coordinate_hand_avg['cup']) + np.array(mouth_bias))
         mouth_pose = mouth_position + GrabCupArmOrientation
-        self.arm.Movel_Cmd(pose=mouth_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=mouth_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         time.sleep(5)
         # 5. do the step 4 to 1 reversely
-        self.arm.Movel_Cmd(pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         finger_data = [0, 100, 0, 0, 0, 0]
         self.finger_control(finger_data)
-        self.arm.Movel_Cmd(pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
-        self.arm.Movej_P_Cmd(pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movej_P_Cmd, pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         self.finger_reset()
 
     def eat_apple(self):
@@ -193,31 +202,31 @@ class ArmHand:
         approach_bias = AppleApproachPositionBias.copy()
         approach_position = list(np.array(self.obj_coordinate_hand_avg['apple']) + np.array(approach_bias))
         approach_pose = approach_position + GrabAppleArmOrientation
-        self.arm.Movej_P_Cmd(pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movej_P_Cmd, pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         # 3.  move forward to grab the apple
         grab_bias = AppleGrabPositionBias.copy()
         grab_position = list(np.array(self.obj_coordinate_hand_avg['apple']) + np.array(grab_bias))
         grab_pose = grab_position + GrabAppleArmOrientation
-        self.arm.Movel_Cmd(pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         finger_data = AppleGrabFingerData.copy()
         self.finger_control(finger_data)
         # 4. move the apple to the mouth
         up_bias = AppleUpPositionBias.copy()
         up_position = list(np.array(self.obj_coordinate_hand_avg['apple']) + np.array(up_bias))
         up_pose = up_position + GrabAppleArmOrientation
-        self.arm.Movel_Cmd(pose=up_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=up_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         mouth_bias = AppleMouthPositionBias.copy()
         mouth_position = list(np.array(self.obj_coordinate_hand_avg['apple']) + np.array(mouth_bias))
         mouth_pose = mouth_position + GrabAppleArmOrientation
-        self.arm.Movel_Cmd(pose=mouth_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=mouth_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         time.sleep(5)
         # 5. do the step 4 to 1 reversely
-        self.arm.Movel_Cmd(pose=up_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
-        self.arm.Movel_Cmd(pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=up_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=grab_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         finger_data = [0, 100, 0, 0, 0, 0]
         self.finger_control(finger_data)
-        self.arm.Movel_Cmd(pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
-        self.arm.Movej_P_Cmd(pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movel_Cmd, pose=approach_pose, v=self.velocity, r=0, trajectory_connect=0, block=True)
+        checked_command(self.arm.Movej_P_Cmd, pose=RecognizeObjPose, v=self.velocity, r=0, trajectory_connect=0, block=True)
         self.finger_reset()
 
 

@@ -27,6 +27,8 @@ class Robot:
 
         deadline = time.monotonic() + timeout
         while True:
+            if self.eye.shutdown.is_set():
+                raise RuntimeError("Camera stream stopped")
             get_obj_coordinate = 0
             for class_name in self.eye.classes:
                 if class_name in self.eye.obj_coordinate_camera_avg.keys():
@@ -49,11 +51,14 @@ class Robot:
 if __name__ == '__main__':
     robot = Robot()
 
-    # 每隔10秒无限循环执行倒水
-    while True:
-        # 1. 通过视觉获取当前物体坐标
-        robot.calculate_obj_hand()
-        # 2. 执行倒水动作（内部会使用最新坐标）
-        robot.arm_hand.pour_water()
-        # 3. 等待10秒后进入下一轮
-        time.sleep(10)
+    try:
+        # 每隔10秒无限循环执行倒水
+        while True:
+            # 1. 通过视觉获取当前物体坐标
+            robot.calculate_obj_hand()
+            # 2. 执行倒水动作（内部会使用最新坐标）
+            robot.arm_hand.pour_water()
+            # 3. 等待10秒后进入下一轮
+            time.sleep(10)
+    finally:
+        robot.eye.close()

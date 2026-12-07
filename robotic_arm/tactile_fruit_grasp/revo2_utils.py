@@ -67,14 +67,13 @@ async def open_modbus_revo2():
     client: libstark.PyDeviceContext = await libstark.modbus_open(port_name, baudrate)
 
     # 获取并记录设备信息
-    device_info: libstark.DeviceInfo = await client.get_device_info(slave_id)
-    logger.info(f"Device info: {device_info.description}")
-
-    if device_info.is_revo2():
-        if device_info.is_revo2_touch():
-            logger.info(f"触觉版")
-        else:
-            logger.info(f"标准版")
+    try:
+        device_info = await client.get_device_info(slave_id)
+        if not device_info.is_revo2() or not device_info.is_revo2_touch():
+            raise RuntimeError("This demo requires a tactile Revo 2 hand")
+    except BaseException:
+        await libstark.modbus_close(client)
+        raise
 
     return (client, slave_id)
 

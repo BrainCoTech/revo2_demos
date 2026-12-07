@@ -25,13 +25,8 @@ class DataReader:
         self.running = True
         print('read_start')
         while self.running:
-            try:
-                _new_data = await self.parse_touch_status(self.slave_id)
-                timestamp = time.time()
-                self.buffer.append((timestamp, _new_data))
-                # print(_new_data[:][:])
-            except Exception as e:
-                print("[DataReader] Error:", e)
+            sample = await self.parse_touch_status(self.slave_id)
+            self.buffer.append((time.time(), sample))
             await asyncio.sleep(5e-3)
 
 
@@ -46,31 +41,29 @@ class DataReader:
         如果 client.get_touch_sensor_status 返回的是复杂对象，解析为 normal list/tangential list。
         假设 touch_status[i] 有 normal_force1, tangential_force1 属性（和你原来一致）。
         """
-        try:
-            # initialize data matrix
-            _force_attr = ["normal_force1", "tangential_force1", "tangential_direction1", "self_proximity1"]
-            _finger_attr = ["thumb", "index", "middle", "ring", "pinky"]
-            _data = []
-            touch_data = await self.client.get_touch_sensor_status(slave_id)
+        # initialize data matrix
+        _force_attr = ["normal_force1", "tangential_force1", "tangential_direction1", "self_proximity1"]
+        _finger_attr = ["thumb", "index", "middle", "ring", "pinky"]
+        _data = []
+        touch_data = await self.client.get_touch_sensor_status(slave_id)
+        if any(channel >= 4 for channel in self.force_list):
             touch_data_raw = await self.client.get_touch_sensor_raw_data(slave_id)
 
-            # record data
-            for finger in self.finger_list:
-                if finger not in range(5):
-                    raise ValueError(f"Invalid finger number {finger}.")
-                _data.append([])
-                for channel in self.force_list:
-                    if channel in range(4):
-                        _data[finger].append(getattr(touch_data[finger], _force_attr[channel]))
-                    elif channel in range(4, 10):
-                        _data[finger].append(getattr(touch_data_raw, _finger_attr[finger])[channel - 4])
-                    else:
-                        raise ValueError(f"Invalid channel number {channel}.")
-            # _data = np.array(_data, dtype=np.int32)
-            await asyncio.sleep(self.sleep_time)
+        # record data
+        for finger in self.finger_list:
+            if finger not in range(5):
+                raise ValueError(f"Invalid finger number {finger}.")
+            values = []
+            _data.append(values)
+            for channel in self.force_list:
+                if channel in range(4):
+                    values.append(getattr(touch_data[finger], _force_attr[channel]))
+                elif channel in range(4, 10):
+                    values.append(getattr(touch_data_raw, _finger_attr[finger])[channel - 4])
+                else:
+                    raise ValueError(f"Invalid channel number {channel}.")
+        # _data = np.array(_data, dtype=np.int32)
+        await asyncio.sleep(self.sleep_time)
 
-        except Exception as e:
-            _data = [[0.0] * len(self.force_list)] * len(self.finger_list)
-            print(f"Error: {e}")
 
-        return _data  # 5x4 list
+        return _data
