@@ -334,23 +334,9 @@ Robot.__init__
 
 **三个隐蔽缺陷**：① **两套配置读取并存**，`load_settings` 读"当前工作目录下的 settings.yaml"（scan_barcode.py:20-25 的候选列表），`motion.py:7` 读"motion.py 同目录下的 settings.yaml"，只要有人拷一份 yaml 出来调试，就会"检测用新地址、运动用旧位姿"；② **探测端口与 SDK 端口不同**，`test_arm_connection` 打 HTTP 80（scan_barcode.py:47），SDK 连 TCP 8080（robotic_arm.py:6091），Web 服务没起但 API 通则 `detect_arm_type` 返回 `None`；③ **`None` 落到右臂**，`robot_init` 是 `if self.arm_type == 'left': ... else: ...`（scan_barcode.py:87-98），检测失败时去初始化右臂而 `self.arm_type` 仍是 `None`，water/led 里 `hand = left if arm_type=='left' else right`（water.py:103）能取到右臂，但日志打印 `执行None臂倒水动作`——这种"能跑但日志诡异"的状态最难排查。
 
-### 5.2 paper.py：固定右臂，最短链路
+### 5.2 单臂抓纸
 
-```text
-__main__(24-26)
- └─ Robot() → robot_init() → ArmHand('Right')          # 硬编码，不检测
-     └─ dual_arm_pinch_paper()(13-21)
-          loose_ball()    → finger_control([1,100,1,1,1,1])
-          move_paper1()   → Movel_Cmd(paper1Right, v=40)
-          input("按回车键右手开始抓纸巾")
-          move_paper2()   → Movel_Cmd(paper2Right, v=40)
-          input("按回车键右手开始抓纸巾")     # 文案与上一条完全相同
-          finger_paper()  → finger_control([100,100,100,0,0,0])
-          move_paper3()   → Movel_Cmd(paper3Right, v=40)
-          move_paper4()   → Movel_Cmd(paper4Right, v=40)
-```
-
-特有写法：唯一**不检测臂型**的脚本（paper.py:10-11 只有一行）；`self.left_arm_hand = None`（paper.py:6）声明了从未使用，是为对称写的占位；两个 `input()` 文案一样（16、18 行），实际含义是"到预抓取位按回车"和"抓到了按回车"，靠上下文区分；`loose_ball` 左右分支数值完全一样（motion.py:105、108 都是 `[1,100,1,1,1,1]`），是"为分支而分支"的最小样本。
+默认左臂，右臂使用 `--side right`。动作顺序见[抓纸手册](operator-guide/02-paper.md)。
 
 ### 5.3 scan_barcode.py：没有线程，只有无限循环 + 节拍
 

@@ -29,7 +29,7 @@ d:\text\2ndHandDemo\
     ├── settings.yaml            # 【核心】位姿与速度配置表（198 行 / 42 个键）
     ├── settings.yaml.bak        # 裁剪前备份（旧 369 行 / 55 个键）
     ├── gesture.py               # 场景：12 种手势演示（左右臂自动识别）
-    ├── paper.py                 # 场景：抓取纸巾/A4 纸四步流程（固定右臂）
+    ├── paper.py                 # 场景：抓取纸巾/A4 纸四步流程（默认左臂，可选右臂）
     ├── scan_barcode.py               # 场景：扫描循环动作（含双臂线程并发）
     ├── water.py                 # 场景：倒水流程（仅实现右臂）
     ├── led.py                   # 场景：LED 指示动作序列
@@ -172,7 +172,7 @@ pip install pyyaml requests
 | 文件 | 行数 | 臂选择 | 行为 |
 | --- | --- | --- | --- |
 | `gesture.py` | 213 | 自动检测 | 主循环反复执行 12 种手势，每步 `input()` 确认；`gesture1()` 为「位姿 + 手指」交替组合的连播版 |
-| `paper.py` | 26 | 固定右臂 | 松手 → `paper1` → 回车 → `paper2` → `finger_paper()` → `paper3` → `paper4` |
+| `paper.py` | 26 | 默认左臂，可选右臂 | 松手 → `paper1` → 回车 → `paper2` → `finger_paper()` → `paper3` → `paper4` |
 | `scan_barcode.py` | 159 | 自动检测 | 左/右扫描循环（`scan_barcode2/3/4` + 手指开合 + 3 秒停留） |
 | `water.py` | 124 | 自动适配 | 松手 → `water` → 抓握 → `water1/2` → 3 秒 → `water3` → 回车 → 松指 → 回 `water` |
 | `led.py` | 130 | 自动适配 | LED 动作 + 手指姿态交替，配合 `sleep` 形成节奏 |
@@ -183,18 +183,7 @@ pip install pyyaml requests
 
 ## 6. 一次动作的执行链路（示例：抓纸）
 
-```
-paper.py  dual_arm_pinch_paper()
-   │
-   ├─ ArmHand('Right')                      # 建立连接 + Modbus 初始化 + 寄存器 901 使能
-   ├─ loose_ball()          → finger_control([1,100,1,1,1,1])   # 仅拇指张开
-   ├─ move_paper1()         → Movel_Cmd(paper1Right, v=20, r=0, block=True)
-   ├─ input("...")                           # 人工确认到达预抓取位
-   ├─ move_paper2()         → Movel_Cmd(paper2Right, v=20)
-   ├─ finger_paper()        → finger_control([100,100,100,0,0,0])  # 三指并拢夹持
-   ├─ move_paper3()         → Movel_Cmd(paper3Right, v=20)
-   └─ move_paper4()         → Movel_Cmd(paper4Right, v=20)
-```
+详见[抓纸手册](operator-guide/02-paper.md)。
 
 同步阻塞语义：所有 `Movel_Cmd` / `Joint_Step_Cmd` 均带 `block=True`，即指令返回时运动已完成，脚本可按顺序线性编排。
 
@@ -223,7 +212,6 @@ paper.py  dual_arm_pinch_paper()
 | 中 | `motion.py` `finger_control()` | 先把入参两两对调生成 `adjusted_data` 再写入，但 0–100 越界校验仍针对原始 `finger_data`；且 `num=3`（3 个寄存器 / 6 字节）承载 6 个手指值的打包约定没有任何注释，日后调整手指顺序或数量极易错位 |
 | 中 | `gesture.py` / `led.py` / `scan_barcode.py` / `water.py` | `detect_arm_type()` 在两侧 IP 均不可达时返回 `None`，`robot_init()` 静默落入 `else` 分支去初始化右臂，错误被掩盖 |
 | 低 | 多处 | `time.sleep` 魔法数字（1/3/4 秒）、寄存器地址魔法数字（901 / 1070）、设备地址（126 / 127）散落在代码中，未集中定义 |
-| 低 | 命名 | `led0`–`led5`、`scan_barcode2`–`scan_barcode4` 等命名不可自解释；`paper.py` 方法名为 `dual_arm_pinch_paper` 但实际只驱动右臂 |
 | 低 | 工程化 | 无 `requirements.txt`、无 `README`、无测试、无 Git、无错误码统一处理 |
 
 ---

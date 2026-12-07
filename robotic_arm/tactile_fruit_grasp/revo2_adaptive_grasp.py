@@ -34,36 +34,28 @@ class Robot:
         # 初始化Revo2设备连接
         client, slave_id = await open_modbus_revo2()  # 建立与Revo2设备的Modbus通信连接
         
-        # 触觉传感器初始化和校准
-        await client.touch_sensor_reset(slave_id, 0x1f)  # 重置所有触觉传感器(0x1f = 二进制11111，表示5个传感器)
-        await client.touch_sensor_calibrate(slave_id, 0x1f)  # 校准所有触觉传感器
-        time.sleep(1)  # 等待校准完成
-
-        # 模块初始化
-        # 数据读取模块：从传感器读取数据并维护历史缓冲区
-        data_reader = DataReader(client, slave_id, finger_list, force_list, sleep_time, history_len=buffer_length)
-        
-        # 算法模块：处理传感器数据，进行滑动检测和硬度识别
-        algorithm = AlgorithmModule(data_reader, slip_model_dir, hardness_model_dir, slip_threshold=0.001)
-        
-        # 控制器模块：基于算法输出控制抓取动作
-        controller = TactileGraspController(client, slave_id, algorithm, enable_recording=True)
-
-        # 启动异步任务 - 这三个模块将并行运行
-        asyncio.create_task(data_reader.start())    # 启动数据采集
-        asyncio.create_task(algorithm.start())      # 启动算法处理
-        asyncio.create_task(controller.start())     # 启动控制器
-
-        # 设置控制模式为自动（基于触觉反馈的自适应控制）
-        controller.set_control_mode("AUTO")
-        
-        # 循环抓握演示
-        cycle_count = 0
-        max_cycles = 10  # 设置最大循环次数，避免无限循环
-        
+        tasks = []
         try:
-            while True:
-                cycle_count += 1
+            # 触觉传感器初始化和校准
+            await client.touch_sensor_reset(slave_id, 0x1f)  # 重置所有触觉传感器(0x1f = 二进制11111，表示5个传感器)
+            await client.touch_sensor_calibrate(slave_id, 0x1f)  # 校准所有触觉传感器
+            time.sleep(1)  # 等待校准完成
+
+            # 模块初始化
+            # 数据读取模块：从传感器读取数据并维护历史缓冲区
+            data_reader = DataReader(client, slave_id, finger_list, force_list, sleep_time, history_len=buffer_length)
+
+            # 算法模块：处理传感器数据，进行滑动检测和硬度识别
+            algorithm = AlgorithmModule(data_reader, slip_model_dir, hardness_model_dir, slip_threshold=0.001)
+
+            # 控制器模块：基于算法输出控制抓取动作
+            controller = TactileGraspController(client, slave_id, algorithm, enable_recording=True)
+
+            controller.set_control_mode("AUTO")
+            for worker in (data_reader, algorithm, controller):
+                tasks.append(asyncio.create_task(worker.start()))
+
+            for cycle_count in range(1, 11):
                 print(f"=== 第 {cycle_count} 次抓握循环 ===")
                 
                 # 初始抓取阶段：给所有手指施加电流
@@ -130,8 +122,10 @@ class Robot:
         finally:
             # 清理和关闭
             print("正在关闭系统...")
-            data_reader.stop()  # 停止数据读取
-            libstark.modbus_close(client)  # 关闭Modbus连接
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await libstark.modbus_close(client)
             logger.info("Modbus client closed")  # 记录日志
             print("系统已关闭")
 
