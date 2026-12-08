@@ -32,6 +32,8 @@ class Robot:
         client, slave_id = await open_modbus_revo2()  # 建立与Revo2设备的Modbus通信连接
         
         tasks = []
+        demo = None
+        demo_completed = False
         try:
             # 触觉传感器初始化和校准
             await client.touch_sensor_reset(slave_id, 0x1f)  # 重置所有触觉传感器(0x1f = 二进制11111，表示5个传感器)
@@ -64,6 +66,7 @@ class Robot:
                     worker_task.result()
                     raise RuntimeError(f"{worker_task.get_name()} exited before the demo finished")
             await demo
+            demo_completed = True
 
         except KeyboardInterrupt:
             print("用户中断循环")
@@ -74,7 +77,13 @@ class Robot:
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-            await libstark.modbus_close(client)
+            try:
+                if demo is not None and not demo_completed:
+                    await client.set_finger_currents(slave_id, [0] * 6)
+            except Exception:
+                logger.exception("Could not clear Revo 2 finger currents after the demo stopped")
+            finally:
+                await libstark.modbus_close(client)
             logger.info("Modbus client closed")  # 记录日志
             print("系统已关闭")
 
