@@ -75,7 +75,7 @@ python gesture.py
 | 07 | [motion.py 核心库说明](07-motion.md) | `ArmHand` 全部方法、手指寄存器原理 | 想加新动作时 |
 | 08 | [settings.yaml 配置说明](08-settings.md) | 37 个键逐个解释、位姿格式、改法 | **改位置之前必读** |
 | 09 | [wrist_rotate.py 腕部旋转](09-wrist-rotation.md) | 末端关节 ±90° 往复，含缺失配置的创建方法 | 要单独转腕时 |
-| 10 | [vision 脑机视觉控制](10-vision.md) | 独立子项目：RealSense + YOLO 分割 + 手眼标定 + 自动倒水 | 要做视觉引导抓取时 |
+| 10 | [视觉倒水操作手册](10-vision.md) | 独立子项目：RealSense + YOLO 分割 + 手眼标定 + 自动倒水 | 要做视觉引导抓取时 |
 
 另有面向开发者/培训的两份文档：
 

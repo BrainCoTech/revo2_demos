@@ -1,4 +1,4 @@
-# vision 操作手册（脑机接口 + 视觉引导）
+# 视觉倒水操作手册
 
 ## 1. 这个子项目能做什么
 
@@ -16,7 +16,7 @@
    - `robot.calculate_obj_hand()`：清空旧坐标 → 把 `eye.obj_detect` 置 True（后台线程开始做 YOLO 推理）→ 最多等待 30 秒，直到 `DetectClasses` 里**每一个**类都拿到稳定的相机坐标平均值（`obj_coordinate_camera_avg`）→ 调用 `arm_hand.calculate_obj_coordinate_hand()` 用当前末端位姿做手眼变换，得到机械臂底座坐标 → `obj_detect` 置 False（停止推理，省 CPU）→ 打印坐标。
    - `robot.arm_hand.pour_water()`：开手 → 移到瓶子上方的接近点 → 直线进到抓取点 → 合手 → 把瓶子移到杯子上方 → 腕关节 6 步进 -100° 倾倒、停 4 秒 → 回正、停 3 秒 → 放回抓取点 → 松手 → 退到接近点 → 回 `RecognizeObjPose` → 复位手指。
    - `time.sleep(10)`：等 10 秒再开始下一轮。
-5. 这个循环**没有退出条件**，只能 `Ctrl+C` 或关窗口结束。
+5. 演示按轮循环。目标识别超时或检测到相机流停止时退出，也可用 `Ctrl+C` 中断。
 
 一句话：它是个"看一次 → 算一次坐标 → 倒一次水 → 歇 10 秒"的无限循环演示程序。
 
@@ -168,9 +168,9 @@ python main.py
 1. **没有任何 `input()` 等待**，三个脚本都不需要敲键盘确认。
 2. 有 **1 个图形窗口** `detection`（`cv2.namedWindow('detection', WINDOW_NORMAL)`），由后台线程刷新，可以拖动缩放。
 3. 视觉线程是**非阻塞**的：主程序通过轮询 `obj_coordinate_camera_avg` 判断"坐标齐了没有"，每 1/30 秒查一次，没有锁，靠共享字典通信。
-4. 视觉识别**会阻塞主流程**：`calculate_obj_hand()` 里的 `while True` 只有在 `DetectClasses` 中每个类都攒够稳定样本后才跳出。物体被挡住、贴边、太远时程序就停在这一步不动（机械臂保持识别位姿），这是最常见"卡住"现象。
+4. `calculate_obj_hand()` 最多等待 30 秒。若物体被遮挡、贴边或太远，导致任何配置类别未取得稳定坐标，程序报 `Timed out waiting for configured objects` 并退出。
 5. 倒水动作期间 `obj_detect` 被置 False，视觉推理暂停，窗口仍显示画面。
-6. **退出方式**：`Ctrl+C`（推荐）。在窗口里按 `q` 会停掉相机并关窗，但主循环不会退出，反而会因为坐标永远刷不出来而**永久卡死**在等待循环里，需要再 `Ctrl+C`。
+6. **退出方式**：`Ctrl+C`。在相机窗口按 `q` 或 `Esc` 会停止相机流，主流程在下一次识别检查中发现后退出。
 
 ## 6. 各模块详解
 
@@ -247,7 +247,7 @@ python main.py
 
 ```powershell
 cd robotic_arm/barcode_scanner/vision
-python vision\hand_eye_auto_calibration\auto_calibration.py
+python hand_eye_auto_calibration/auto_calibration.py
 ```
 
 与 `main.py` 不同，这个脚本内部全部用 `os.path.dirname(__file__)` 拼绝对路径（`sys.path.append` 也加到代码目录），所以从哪一层目录启动都行，但上面的写法最不容易出错。
@@ -319,7 +319,7 @@ python -c "from compute_matrix import compute; compute(r'robotic_arm/barcode_sca
 | `ValueError: Invalid HandSide: xxx ...` | `settings.yaml` 的 `HandSide` 不是 `Left`/`Right` | 改成 `Right` 或 `Left` |
 | 机械臂连不上：SDK 打印连接失败、`nSocket` 无效、之后所有指令超时 | IP 不对 / 网段不对 / 防火墙 | `ping 192.168.1.18` 先确认通；核对 `RoboticArmIP`；机械臂默认端口 8080 |
 | 程序长时间停在"识别"不动，窗口有画面 | 某类物体一直拿不到稳定坐标（贴边被 `close_to_border` 丢弃、太远、被遮挡、桌子太反光） | 把物体放画面中间、距离 0.3~0.6 米；确认 `DetectClasses` 与场景一致；必要时降低 `conf` |
-| 窗口按了 `q` 后程序不再往下走 | `q` 会 `pipeline.stop()`，但主循环仍在等坐标 | 直接 `Ctrl+C` 结束，重新运行；正常退出请用 `Ctrl+C` |
+| `Camera stream stopped` | 相机窗口已关闭，或相机流中断 | 检查相机和 USB 连接，确认工位状态后重新启动 |
 | `RuntimeError: 未在 ...\images 中找到有效的棋盘格图片，无法进行标定` | 棋盘格内角点数不是 8×5、图案不通视、光线太暗 | 换符合 `XX=8, YY=5, L=0.01925` 的板子，保证 20 张图都能完整拍到 |
 | `cv2.error: (-215:Assertion failed) ... calibrateHandEye` | 有效图片少于 2 组（`N` 太小） | 重新采集；确认 `N` 接近 20 |
 | `ValueError: could not convert string to float: ''`（`save_poses.poses_main`） | `poses.txt` 有空行、行尾逗号或中文标点 | 删掉空行；`poses.txt` 每行必须是 6 个英文逗号分隔的数字 |
@@ -334,10 +334,10 @@ python -c "from compute_matrix import compute; compute(r'robotic_arm/barcode_sca
 视觉自动抓取比手动示教**风险更高**：机械臂的目标点由检测结果实时决定，识别错一次就可能撞桌子、撞杯子或空抓。
 
 1. **先把速度降到最低**：`ArmVelocity` 用 5~10。SDK 里 1 是 1% 速度，别用默认的大值试新场景。
-2. **先空跑**：第一次一定先只跑 4.1 的 `vision.py` 验证坐标，再跑 4.3；桌面上先只放一个瓶子，不放杯子，观察接近点是否正确。
+2. **先检查识别**：先用 4.1 的 `vision.py` 单独检查瓶子和杯子的识别结果。按 4.3 联调前，核对识别位和抓取偏移。
 3. **手不离急停**：全程手放在示教器急停或断电开关上，出现异常立即按。程序本身**没有任何急停逻辑**，只有 `Ctrl+C`。
 4. **人不要待在视野和臂活动区**：开机一瞬间机械臂就会运动到 `RecognizeObjPose`（`main.py` 里 `robot_init()`），启动前先确认周围无人、无障碍。
-5. **倾倒动作幅度大**：`pour_water` 把腕关节 6 一次步进 -100°，并停留 4 秒；第一次试请把杯子换成空杯或干脆取下，避免热水/重物泼溅。
+5. **倾倒动作幅度大**：`pour_water` 把腕关节 6 一次步进 -100°，并停留 4 秒。首次联调保留可识别的空瓶和空杯，先确认动作路径。
 6. **标定时要盯住**：`auto_calibration.py` 会让机械臂随机走动 19 次（姿态分量最大 ±0.15 弧度），且不检查每条指令是否成功，可能走到不可达或贴障碍的位置。第一次标定建议把速度降到 5 并清空周围。
 7. **改代码前备份 `settings.yaml`**：标定脚本用 `yaml.dump` 覆盖整份文件，键顺序和注释都会变；跑完请打开文件核对关键键是否还在。
 
