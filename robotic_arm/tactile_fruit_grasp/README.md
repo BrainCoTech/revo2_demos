@@ -29,7 +29,7 @@ python revo2_adaptive_grasp.py
 入口加载 [硬度模型](models/hardness_detect_model_front.pth)和[滑移模型](models/slip_detection_model.pkl)。当前滑移判定使用触觉数据的方差阈值，硬度和滑移计算出的目标电流供观察。`rf_regressor.joblib` 和 `metrics.json` 尚未被当前入口引用，来源和用途待确认。
 
 - `stop_fingers.py` 下发右手停止指令。
-- `move_right_arm_to_fruit_waypoint.py` 只执行一个右臂预设点位。`oscillate_left_arm.py` 演示左臂往返摆动。
+- `move_right_arm_to_fruit_waypoint.py` 只执行一个右臂预设点位。`oscillate_left_arm.py` 演示左臂往返摆动。按 Ctrl+C 退出；键盘振动脚本也可按 Esc 退出。两者会等待当前阻塞步进返回，再向驱动发送停止命令。
 - `revo2_finger_control_via_rm65.py` 经 RM65 的 Modbus 端口 1 从地址 1010 连写 6 个寄存器。常规动作示例的手姿接口从地址 1070 写 3 个寄存器，使用不同的数据编码。
 
 旧版触觉脚本 `zhendong.py` 对应本目录的 `vibration.py`。
